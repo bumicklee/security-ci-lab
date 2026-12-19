@@ -1,0 +1,27 @@
+{
+  "default": {
+    "block_levels": [
+      "error"
+    ]
+  },
+  "tools": {
+    "gitleaks": {
+      "block_levels": [
+        "error",
+        "warning",
+        "note"
+      ]
+    },
+    "osv-scanner": {
+      "block_levels": [],
+      "min_security_severity": 7.0
+    }
+  },
+  "exit_codes": {
+    "osv": {
+      "error": [
+        128
+      ]
+    }
+  }
+}

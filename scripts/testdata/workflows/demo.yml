@@ -1,0 +1,20 @@
+# demo.yml: audit_permissions·check_pins 시험용 워크플로입니다. 실제로 돌지 않습니다.
+name: demo
+on: pull_request
+permissions: {}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@0000000000000000000000000000000000000000 # v6.0.0 TODO(P2 확인)
+      - uses: aquasecurity/trivy-action@0.34.0
+  lint:
+    runs-on: ubuntu-latest
+    container:
+      image: node:latest
+    steps:
+      - run: echo ok

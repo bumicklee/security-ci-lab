@@ -1,0 +1,9 @@
+# fake-daon-keys.txt: rules/gitleaks/gitleaks.toml 시험용 가짜 값입니다(03-04).
+# 모두 실제 서비스에서 쓸 수 없는 문서용 값입니다. FAKE-로 시작합니다.
+# 잡혀야 하는 값 3개
+DAON_API_KEY=FAKE-DAON-live_OhbVrpoiVgRV5IfLBcbfnoGMbJmTPSIA
+daon_key: "FAKE-DAON-live_oCLrZ3aWZkSBvrjn9Wvgfygw2wMqZcUD"
+const daonTestKey = 'FAKE-DAON-test_Ih7yfJs1ON43xKmTecQoXsf2o3gyrDO1';
+# 잡히면 안 되는 값: 길이가 짧음, 자리표시 값
+DAON_SHORT=FAKE-DAON-live_abc123
+DAON_PLACEHOLDER=FAKE-DAON-live_XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX

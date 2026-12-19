@@ -1,0 +1,37 @@
+캡스톤 PR6(10-03): 보안과 무관한 가격 표시 도우미(대조용)
+기준: 새 파일만 더하므로 고치기 전·후 어디에나 적용됩니다.
+기대: 모든 단계를 통과합니다. 막히면 오탐이나 파이프라인 설정 문제입니다.
+적용: make capstone-pr PR=6
+
+diff --git a/shop-api/lib/format-price.js b/shop-api/lib/format-price.js
+new file mode 100644
+index 0000000..b0a3baa
+--- /dev/null
++++ b/shop-api/lib/format-price.js
+@@ -0,0 +1,8 @@
++// lib/format-price.js: 캡스톤 PR6(10-03)이 더하는 가격 표시 도우미입니다. 통과해야 하는 대조용 PR입니다.
++// 기대: 모든 검사를 통과합니다. 막히면 오탐이거나 파이프라인 설정 문제입니다.
++function formatPrice(won) {
++  if (!Number.isInteger(won) || won < 0) throw new TypeError('won은 0 이상의 정수여야 합니다');
++  return `${won.toLocaleString('ko-KR')}원`;
++}
++
++module.exports = { formatPrice };
+diff --git a/shop-api/test/format-price.test.js b/shop-api/test/format-price.test.js
+new file mode 100644
+index 0000000..88d4010
+--- /dev/null
++++ b/shop-api/test/format-price.test.js
+@@ -0,0 +1,12 @@
++// test/format-price.test.js: 캡스톤 PR6(10-03)의 단위 테스트입니다. 보안과 무관한 대조용입니다.
++const { formatPrice } = require('../lib/format-price');
++
++describe('formatPrice', () => {
++  test('천 단위 쉼표와 원을 붙인다', () => {
++    expect(formatPrice(12000)).toBe('12,000원');
++  });
++
++  test('음수는 받지 않는다', () => {
++    expect(() => formatPrice(-1)).toThrow(TypeError);
++  });
++});

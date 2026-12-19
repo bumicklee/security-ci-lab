@@ -1,0 +1,26 @@
+# sql-string-concat.yaml: 02-03에서 레지스트리 규칙을 읽은 뒤 우리 말로 다시 쓴 작은 규칙입니다.
+# 레지스트리 규칙 파일은 복사하지 않습니다(Semgrep Rules License). 이 파일은 우리가 직접 썼습니다.
+# 문자열을 이어 붙여 만든 SQL을 prepare에 넘기면 알립니다(V01). 상수끼리 잇는 것은 넘어갑니다.
+# 실습 5단계: 아래 pattern-not을 지우고 make test-rules를 돌리면 ok: 줄에서 실패합니다.
+rules:
+  - id: sql-string-concat
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      문자열을 이어 붙여 만든 SQL을 실행합니다. 사용자 입력이 섞이면 SQL 인젝션이 됩니다.
+      자리표시자(?)와 매개변수 바인딩을 쓰세요(V01, fixes/V01.patch).
+    metadata:
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+      vuln: V01
+      post: "02-03"
+    patterns:
+      - pattern-either:
+          - pattern: $DB.prepare($A + $B)
+          - pattern: $DB.prepare(`...${$X}...`)
+          - patterns:
+              - pattern-inside: |
+                  $SQL = $A + $B;
+                  ...
+              - pattern: $DB.prepare($SQL)
+      # 이어 붙인 값이 문자열 상수뿐이면 위험하지 않습니다.
+      - pattern-not: $DB.prepare("..." + "...")

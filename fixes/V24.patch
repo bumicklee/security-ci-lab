@@ -1,0 +1,115 @@
+V24 수정 패치: 라우터보다 먼저 요청 형식을 검사해 잘못된 입력에 400을 주고, 가입 응답을 스펙(201, {id, email}, 중복 409)에 맞춥니다. CWE-20.
+고친 파일: shop-api/app.js, shop-api/routes/auth.js, 새 파일 shop-api/lib/validate.js
+남는 것: 없는 주문 번호의 500은 V12 패치가 404로 바꿉니다. 오류 본문의 stack 필드(스펙 위반)는 V15 패치가 없앱니다.
+확인: 07-02에서 make reset 뒤 Schemathesis를 다시 돌립니다.
+적용: LAB 루트에서 make fix V=V24 (git apply fixes/V24.patch). 되돌리기: make unfix V=V24
+
+diff --git a/shop-api/app.js b/shop-api/app.js
+index 17836ab..1256bd3 100644
+--- a/shop-api/app.js
++++ b/shop-api/app.js
+@@ -43,7 +43,8 @@ function createApp(options = {}) {
+ 
+ 
+   // ----- V24 구역: 입력 검사 -----
+-  // V24: 요청 형식을 검사하지 않습니다. 잘못된 입력이 라우터 안에서 500이 됩니다(fixes/V24.patch에서 고침).
++  // V24 고침: openapi.yaml에 적은 형식인지 라우터보다 먼저 확인하고, 아니면 400을 줍니다.
++  app.use(require('./lib/validate').validateRequests);
+ 
+ 
+   app.get('/health', (req, res) => res.json({ status: 'ok' }));
+diff --git a/shop-api/lib/validate.js b/shop-api/lib/validate.js
+new file mode 100644
+index 0000000..9361b1c
+--- /dev/null
++++ b/shop-api/lib/validate.js
+@@ -0,0 +1,63 @@
++// lib/validate.js: 요청이 openapi.yaml에 적은 모양인지 라우터보다 먼저 확인합니다. V24 수정 패치가 더합니다.
++// 07-02에서 Schemathesis를 다시 돌려 500과 스펙 위반이 줄었는지 봅니다.
++// 형식(필수 값, 타입, 길이)만 봅니다. 영수증 이름(V03), URL 주소(V04), 썸네일 이름(V05) 검사는 각 수정 패치가 맡습니다.
++
++const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
++
++function isPlainObject(v) {
++  return v !== null && typeof v === 'object' && !Array.isArray(v);
++}
++
++function isString(v, { min = 0, max = Infinity } = {}) {
++  return typeof v === 'string' && v.length >= min && v.length <= max;
++}
++
++function credentialsOk(body) {
++  return (
++    isPlainObject(body) &&
++    isString(body.email, { min: 3, max: 254 }) &&
++    EMAIL.test(body.email) &&
++    isString(body.password, { min: 8, max: 128 })
++  );
++}
++
++function optionalQueryOk(query, name, max) {
++  return query[name] === undefined || isString(query[name], { max });
++}
++
++function productOk(body) {
++  return (
++    isPlainObject(body) &&
++    isString(body.name, { min: 1, max: 100 }) &&
++    Number.isInteger(body.price) &&
++    body.price >= 0 &&
++    (body.category === undefined || isString(body.category, { max: 30 })) &&
++    (body.thumbnail === undefined || isString(body.thumbnail, { min: 1, max: 45 }))
++  );
++}
++
++function validateRequests(req, res, next) {
++  const bad = (message) => res.status(400).json({ error: message });
++  const { method } = req;
++  const p = req.path;
++
++  if (method === 'POST' && (p === '/api/auth/register' || p === '/api/auth/login')) {
++    if (!credentialsOk(req.body)) return bad('email and password are required');
++  }
++  if (method === 'GET' && (p === '/api/products' || p === '/search')) {
++    if (!optionalQueryOk(req.query, 'q', 100)) return bad('q must be a single string');
++    if (!optionalQueryOk(req.query, 'appRange', 64)) return bad('appRange must be a single string');
++  }
++  if (method === 'GET' && p.startsWith('/api/orders/')) {
++    if (!/^[1-9][0-9]{0,9}$/.test(p.slice('/api/orders/'.length))) return bad('order id must be a positive integer');
++  }
++  if (method === 'POST' && p === '/api/images/fetch') {
++    if (!isPlainObject(req.body) || !isString(req.body.url, { min: 1, max: 2048 })) return bad('url is required');
++  }
++  if (method === 'POST' && p === '/api/admin/products') {
++    if (!productOk(req.body)) return bad('name and integer price are required');
++  }
++  return next();
++}
++
++module.exports = { validateRequests };
+diff --git a/shop-api/routes/auth.js b/shop-api/routes/auth.js
+index 0b39fff..3425724 100644
+--- a/shop-api/routes/auth.js
++++ b/shop-api/routes/auth.js
+@@ -11,14 +11,16 @@ module.exports = function authRouter({ db, config }) {
+   // 회원 가입
+   // -------------------------------------------------------------------------
+ 
+-  // V24: 입력을 검사하지 않아 email이 없으면 500이 납니다.
+-  // 스펙은 201과 {id, email}인데 코드는 200과 {ok, id}를 돌려줍니다(fixes/V24.patch에서 고침).
++  // V24 고침: 형식 검사는 lib/validate.js가 먼저 합니다. 여기서는 중복 가입을 409로 답하고,
++  // 스펙대로 201과 {id, email}을 돌려줍니다.
+   function register(req, res) {
+-    const { email, password } = req.body || {};
++    const email = String(req.body.email).toLowerCase();
++    const exists = db.prepare('SELECT 1 FROM users WHERE email = ?').get(email);
++    if (exists) return res.status(409).json({ error: 'email already registered' });
+     const info = db
+       .prepare('INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)')
+-      .run(email.toLowerCase(), hashPassword(password), 'user');
+-    res.json({ ok: true, id: Number(info.lastInsertRowid) });
++      .run(email, hashPassword(req.body.password), 'user');
++    return res.status(201).json({ id: Number(info.lastInsertRowid), email });
+   }
+ 
+   // -------------------------------------------------------------------------

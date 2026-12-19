@@ -1,0 +1,10 @@
+# api.tsv: ZAP API 스캔 규칙 설정 파일입니다(06-09).
+# API 스캔의 설정 파일은 능동·수동 규칙을 둘 다 다룹니다. IGNORE로 둔 능동 규칙은 실행 자체를 하지 않습니다(DA Z29).
+# 탭으로 나눕니다. 능동 규칙 ID를 더할 때는 공식 경고 목록에서 ID를 확인합니다. TODO(P2 확인)
+10021	FAIL	(X-Content-Type-Options Header Missing) V13
+10010	FAIL	(Cookie No HttpOnly Flag) V14
+10054	FAIL	(Cookie without SameSite Attribute) V14
+90022	WARN	(Application Error Disclosure) V15
+10023	WARN	(Information Disclosure - Debug Error Messages) V15
+10098	WARN	(Cross-Domain Misconfiguration) V16
+40040	FAIL	(CORS Header) V16. 능동 beta 규칙. 안전 모드(-S)에서는 돌지 않음

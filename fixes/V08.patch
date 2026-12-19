@@ -1,0 +1,234 @@
+V08 수정 패치: semver를 7.5.1에서 7.8.6으로 올립니다. GHSA-c2qf-rxjj-qqgw(CVE-2022-25883)는 7.5.2에서 고쳐졌습니다.
+고친 파일: shop-api/package.json, shop-api/package-lock.json(npm 12.2.3의 npm install --package-lock-only로 만든 차이)
+lockfile도 함께 바꾸므로 적용 뒤 npm install을 따로 돌리지 않아도 npm ci와 고친 Dockerfile(V19) 빌드가 됩니다.
+주의: lockfile 맨 위 의존성 목록에서 lodash(V09)와 semver(V08) 줄이 붙어 있습니다. 둘 다 적용할 때는 make fix·fix-all·unfix를 씁니다(문맥을 줄여 다시 시도합니다).
+확인: 04-02 npm audit·OSV-Scanner에서 semver 결과가 사라지는지 봅니다.
+적용: LAB 루트에서 make fix V=V08 (git apply fixes/V08.patch). 되돌리기: make unfix V=V08
+
+diff --git a/shop-api/package-lock.json b/shop-api/package-lock.json
+index b743b88..fcde233 100644
+--- a/shop-api/package-lock.json
++++ b/shop-api/package-lock.json
+@@ -16,7 +16,7 @@
+         "express": "5.3.0",
+         "jsonwebtoken": "9.0.3",
+         "lodash": "4.17.20",
+-        "semver": "7.5.1"
++        "semver": "7.8.6"
+       },
+       "devDependencies": {
+         "@jazzer.js/core": "4.0.0",
+@@ -2876,19 +2876,6 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
+-    "node_modules/@stryker-mutator/core/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/@stryker-mutator/core/node_modules/signal-exit": {
+       "version": "4.1.0",
+       "resolved": "https://registry.npmjs.org/signal-exit/-/signal-exit-4.1.0.tgz",
+@@ -3754,19 +3741,6 @@
+       "dev": true,
+       "license": "MIT"
+     },
+-    "node_modules/@stryker-mutator/instrumenter/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/@stryker-mutator/jest-runner": {
+       "version": "10.1.1",
+       "resolved": "https://registry.npmjs.org/@stryker-mutator/jest-runner/-/jest-runner-10.1.1.tgz",
+@@ -3786,19 +3760,6 @@
+         "@stryker-mutator/core": "10.1.1"
+       }
+     },
+-    "node_modules/@stryker-mutator/jest-runner/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/@stryker-mutator/util": {
+       "version": "10.1.1",
+       "resolved": "https://registry.npmjs.org/@stryker-mutator/util/-/util-10.1.1.tgz",
+@@ -4955,19 +4916,6 @@
+         "node": ">=20"
+       }
+     },
+-    "node_modules/cmake-js/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/cmake-js/node_modules/which": {
+       "version": "6.0.1",
+       "resolved": "https://registry.npmjs.org/which/-/which-6.0.1.tgz",
+@@ -6686,19 +6634,6 @@
+         "node": ">=10"
+       }
+     },
+-    "node_modules/istanbul-lib-instrument/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/istanbul-lib-report": {
+       "version": "3.0.1",
+       "resolved": "https://registry.npmjs.org/istanbul-lib-report/-/istanbul-lib-report-3.0.1.tgz",
+@@ -7236,19 +7171,6 @@
+         "node": "^18.14.0 || ^20.0.0 || ^22.0.0 || >=24.0.0"
+       }
+     },
+-    "node_modules/jest-snapshot/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/jest-util": {
+       "version": "30.5.1",
+       "resolved": "https://registry.npmjs.org/jest-util/-/jest-util-30.5.1.tgz",
+@@ -7468,18 +7390,6 @@
+         "npm": ">=6"
+       }
+     },
+-    "node_modules/jsonwebtoken/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/jwa": {
+       "version": "2.0.1",
+       "resolved": "https://registry.npmjs.org/jwa/-/jwa-2.0.1.tgz",
+@@ -7639,19 +7549,6 @@
+         "url": "https://github.com/sponsors/sindresorhus"
+       }
+     },
+-    "node_modules/make-dir/node_modules/semver": {
+-      "version": "7.8.6",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
+-      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+-      "dev": true,
+-      "license": "ISC",
+-      "bin": {
+-        "semver": "bin/semver.js"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+     "node_modules/math-intrinsics": {
+       "version": "1.1.0",
+       "resolved": "https://registry.npmjs.org/math-intrinsics/-/math-intrinsics-1.1.0.tgz",
+@@ -8719,13 +8616,10 @@
+       "license": "MIT"
+     },
+     "node_modules/semver": {
+-      "version": "7.5.1",
+-      "resolved": "https://registry.npmjs.org/semver/-/semver-7.5.1.tgz",
+-      "integrity": "sha512-Wvss5ivl8TMRZXXESstBA4uR5iXgEN/VC5/sOcuXdVLzcdkz4HWetIoRfG5gb5X+ij/G9rw9YoGn3QoQ8OCSpw==",
++      "version": "7.8.6",
++      "resolved": "https://registry.npmjs.org/semver/-/semver-7.8.6.tgz",
++      "integrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+       "license": "ISC",
+-      "dependencies": {
+-        "lru-cache": "^6.0.0"
+-      },
+       "bin": {
+         "semver": "bin/semver.js"
+       },
+@@ -8733,24 +8627,6 @@
+         "node": ">=10"
+       }
+     },
+-    "node_modules/semver/node_modules/lru-cache": {
+-      "version": "6.0.0",
+-      "resolved": "https://registry.npmjs.org/lru-cache/-/lru-cache-6.0.0.tgz",
+-      "integrity": "sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==",
+-      "license": "ISC",
+-      "dependencies": {
+-        "yallist": "^4.0.0"
+-      },
+-      "engines": {
+-        "node": ">=10"
+-      }
+-    },
+-    "node_modules/semver/node_modules/yallist": {
+-      "version": "4.0.0",
+-      "resolved": "https://registry.npmjs.org/yallist/-/yallist-4.0.0.tgz",
+-      "integrity": "sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==",
+-      "license": "ISC"
+-    },
+     "node_modules/send": {
+       "version": "1.2.1",
+       "resolved": "https://registry.npmjs.org/send/-/send-1.2.1.tgz",
+diff --git a/shop-api/package.json b/shop-api/package.json
+index c65af80..48c9516 100644
+--- a/shop-api/package.json
++++ b/shop-api/package.json
+@@ -24,7 +24,7 @@
+     "ejs": "3.1.10",
+     "express": "5.3.0",
+     "jsonwebtoken": "9.0.3",
+-    "semver": "7.5.1"
++    "semver": "7.8.6"
+   },
+   "devDependencies": {
+     "eslint": "10.17.0",

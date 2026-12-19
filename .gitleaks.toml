@@ -1,0 +1,11 @@
+# .gitleaks.toml: Gitleaks가 저장소 맨 위에서 자동으로 읽는 설정입니다(03-02).
+# 기본 규칙은 그대로 쓰고, 스캔 결과 폴더(out/)와 의존성 폴더만 뺍니다.
+# 빼지 않으면 앞서 돌린 도구의 결과 파일(SARIF, JSON) 속 키 조각을 다시 잡습니다(P3 실측).
+title = "security-ci-lab 기본 설정"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "랩 실행 결과와 의존성 폴더"
+paths = ['''(^|/)out/''', '''(^|/)out-extra/''', '''(^|/)node_modules/''']

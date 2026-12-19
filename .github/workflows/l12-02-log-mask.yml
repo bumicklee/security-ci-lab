@@ -1,0 +1,43 @@
+# l12-02-log-mask.yml: 12-02 「CI 로그에 시크릿이 찍힐 때」 랩입니다. 손으로만 돌립니다(workflow_dispatch).
+# 모든 값은 가짜입니다(FAKE-). 진짜 시크릿을 넣지 않습니다. 이 워크플로는 일부러 값을 로그에 찍어 가림이 어떻게 작동하는지 봅니다.
+# 알아 둘 사실[AI 9절 9-5]: 가림은 정확히 같은 글자를 찾는 방식입니다. Base64처럼 바꾼 값은 자동으로 가려지지 않습니다.
+#   ::add-mask::는 잡마다, 값마다, 로그에 나오기 전에 걸어야 합니다. JSON·YAML 덩어리를 시크릿 하나로 넣지 않습니다.
+name: l12-02-log-mask
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mask-demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      # 가짜 값입니다. 랩에서는 일부러 시크릿 저장소가 아니라 평문 환경 변수로 둡니다. 그래서 처음에는 가려지지 않습니다.
+      LAB_FAKE_TOKEN: FAKE-lab-log-token-0000-not-real
+    steps:
+      - name: 1단계, 가림 전(가짜 값이 그대로 보임)
+        run: |
+          echo "토큰 앞부분 확인 ${LAB_FAKE_TOKEN}"
+
+      - name: 2단계, 원래 값에 가림 등록
+        run: |
+          echo "::add-mask::${LAB_FAKE_TOKEN}"
+          echo "같은 단계에서 다시 찍기 ${LAB_FAKE_TOKEN}"
+
+      - name: 3단계, 바꾼 값은 가려지지 않음(이 랩의 핵심)
+        run: |
+          encoded=$(printf '%s' "${LAB_FAKE_TOKEN}" | base64)
+          echo "Base64로 바꾼 값 ${encoded}"
+
+      - name: 4단계, 고친 모양(파생 값도 찍기 전에 가림 등록)
+        run: |
+          encoded=$(printf '%s' "${LAB_FAKE_TOKEN}" | base64)
+          echo "::add-mask::${encoded}"
+          echo "Base64로 바꾼 값 ${encoded}"
+
+      - name: 5단계, 가장 좋은 모양(애초에 찍지 않음)
+        run: |
+          test -n "${LAB_FAKE_TOKEN}" && echo "토큰이 설정되어 있습니다(값은 찍지 않음)"

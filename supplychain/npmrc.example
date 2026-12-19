@@ -1,0 +1,4 @@
+# supplychain/npmrc.example: 12-01 랩. CI에서 설치 스크립트를 끄는 .npmrc 예시입니다.
+# 쓰려면 shop-api/.npmrc로 복사합니다. 설치 스크립트가 꼭 필요한 패키지는 npm 12 허용 목록(04-09, package.json의 allowScripts)으로만 엽니다.
+# ignore-scripts 기본값은 false입니다[AI 9절 9-6].
+ignore-scripts=true

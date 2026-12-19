@@ -1,0 +1,19 @@
+V16 수정 패치: CORS를 설정에 적은 출처(ALLOWED_ORIGINS)만 허용하도록 바꿉니다. CWE-942.
+고친 파일: shop-api/app.js
+확인: 06-06 능동 스캔의 CORS 경고(40040)가 사라지는지 봅니다.
+적용: LAB 루트에서 make fix V=V16 (git apply fixes/V16.patch). 되돌리기: make unfix V=V16
+
+diff --git a/shop-api/app.js b/shop-api/app.js
+index 17836ab..490ec16 100644
+--- a/shop-api/app.js
++++ b/shop-api/app.js
+@@ -35,7 +35,8 @@ function createApp(options = {}) {
+ 
+   // ----- V16 구역: CORS -----
+   // V16: 요청한 출처를 그대로 반사하면서 자격 증명까지 허용합니다(fixes/V16.patch에서 고침).
+-  app.use(cors({ origin: true, credentials: true }));
++  // V16 고침: 허용 목록에 있는 출처에만 자격 증명이 실린 요청을 허용합니다.
++  app.use(cors({ origin: config.allowedOrigins, credentials: true }));
+ 
+ 
+   app.use(express.json());

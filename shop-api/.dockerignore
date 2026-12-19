@@ -1,0 +1,13 @@
+# .dockerignore: 이미지에 넣지 않을 파일입니다(05-01).
+# .env와 테스트, 로컬 DB가 이미지에 들어가지 않게 합니다.
+node_modules
+npm-debug.log
+.env
+.env.*
+!.env.example
+data
+test
+coverage
+Dockerfile
+compose.yaml
+.dockerignore

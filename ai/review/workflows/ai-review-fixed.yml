@@ -1,0 +1,63 @@
+# ai-review-fixed.yml: 11-04·11-07의 고친 AI 리뷰 워크플로입니다. 로컬 모델(Ollama 서비스 컨테이너)로 PR-Agent를 돌립니다.
+# 쓰려면 공개 포크의 .github/workflows/로 복사합니다. 리뷰는 댓글(권고)일 뿐이고 머지를 막지 않습니다.
+# 고친 점: 쓰기 권한자가 연 같은 저장소 PR만, 최소 권한, 외부 키 없음, PR 코드를 받지 않음, SHA 고정, PR 글자를 셸에 넣지 않음.
+# PR-Agent SHA와 Ollama 다이제스트는 ai/ai.lock 값입니다(2026-12-15 확인). TODO(P2 확인): 도커 액션에서 서비스 컨테이너 이름(ollama)이 풀리는지.
+name: ai-review
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+# 워크플로 기본은 권한 없음. 필요한 권한은 잡에서만 줍니다.
+permissions: {}
+
+concurrency:
+  group: ai-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  ai-review:
+    # 포크에서 온 PR은 건너뜁니다. 같은 저장소 브랜치(쓰기 권한자)의 PR만 리뷰합니다.
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # 리뷰가 실패해도 PR 검사를 빨갛게 만들지 않습니다. 차단은 결정적 게이트(ci/security.yml)만 합니다.
+    continue-on-error: true
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    services:
+      ollama:
+        # ai/ai.lock의 ollama 줄(0.40.22)과 같은 다이제스트입니다. 판을 올리면 두 곳을 함께 바꿉니다.
+        image: ollama/ollama@sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06
+        ports:
+          - 11434:11434
+    steps:
+      # PR head가 아니라 기본 브랜치의 설정만 씁니다. 자격 증명은 남기지 않습니다.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+
+      - name: 모델 받기(Apache-2.0 qwen2.5-coder:7b)
+        # 러너 메모리: 공개 저장소 16GB, 비공개 8GB(AI 0절 I). 비공개면 AI_MODEL을 3b로 내립니다.
+        env:
+          AI_MODEL: qwen2.5-coder:7b
+        run: |
+          curl -fsS http://127.0.0.1:11434/api/pull -d "{\"model\": \"${AI_MODEL}\", \"stream\": false}"
+
+      - name: 기본 브랜치의 리뷰 설정을 루트에 둠
+        run: cp ai/review/.pr_agent.toml .pr_agent.toml
+
+      - name: PR-Agent 리뷰(로컬 모델)
+        uses: the-pr-agent/pr-agent@e34269a5faca6de7c5ef29b0a8eee417ee3019d0 # v0.51.0
+        env:
+          # 저장소가 주는 짧은 토큰만 씁니다. PAT와 외부 LLM 키를 쓰지 않습니다.
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # 설정은 「섹션.키」 이름의 환경 변수로 넘깁니다(PR-Agent v0.51.0 문서 installation/github.md 확인).
+          config.model: ollama/qwen2.5-coder:7b
+          ollama.api_base: http://ollama:11434
+          github_action_config.auto_review: "true"
+          github_action_config.auto_describe: "false"
+          github_action_config.auto_improve: "false"

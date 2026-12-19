@@ -1,0 +1,6 @@
+# .kube-linter.yaml: kube-linter 설정입니다(05-04).
+# 기본 체크를 모두 켜 둡니다. 끄고 싶은 체크는 exclude에 이유와 함께 적습니다.
+# 객체 하나만 예외로 둘 때는 annotation ignore-check.kube-linter.io/<체크 이름>을 씁니다.
+checks:
+  addAllBuiltIn: false
+  exclude: []

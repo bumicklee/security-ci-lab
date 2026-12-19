@@ -1,0 +1,79 @@
+// Jenkinsfile: 08-06 Jenkins 판 파이프라인입니다. 저장소 루트로 복사해 씁니다.
+// Docker Pipeline 플러그인이 있어야 docker 에이전트를 쓸 수 있습니다(SC D 10).
+// 이미지 다이제스트는 tools.lock과 같은 값을 씁니다(2026-12-15에 채움).
+// 단계마다 catchError로 감싸 한 도구가 실패해도 뒤 단계가 돌고, 빌드 결과는 실패로 남깁니다(08-06).
+// SARIF는 Warnings Next Generation 플러그인으로 모읍니다. TODO(P2 확인): sarif(pattern: …) 인자 이름
+pipeline {
+  agent any
+  options {
+    timeout(time: 30, unit: 'MINUTES')
+  }
+  stages {
+    stage('SAST: Semgrep CE') {
+      agent {
+        docker {
+          image 'semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40' // 1.189.0
+          reuseNode true
+        }
+      }
+      environment {
+        SEMGREP_SEND_METRICS = 'off'
+      }
+      steps {
+        sh 'mkdir -p out/semgrep'
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          sh 'semgrep scan --config p/javascript --config rules/semgrep --metrics off --error --sarif-output=out/semgrep/semgrep.sarif shop-api'
+        }
+      }
+    }
+    stage('시크릿: Gitleaks') {
+      agent {
+        docker {
+          image 'zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f' // v8.30.1
+          args '--entrypoint='
+          reuseNode true
+        }
+      }
+      environment {
+        // 컨테이너 안 git이 작업 공간 소유자 차이로 멈추지 않게 safe.directory를 환경 변수로 줍니다(Makefile GIT_SAFE와 같음).
+        GIT_CONFIG_COUNT = '1'
+        GIT_CONFIG_KEY_0 = 'safe.directory'
+        GIT_CONFIG_VALUE_0 = '*'
+      }
+      steps {
+        sh 'mkdir -p out/gitleaks'
+        catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') {
+          // 사내 규칙(daon-api-key)까지 씁니다(03-04, 10-03). 1은 「유출 또는 오류」입니다.
+          sh 'gitleaks git . -c rules/gitleaks/gitleaks.toml --redact -f sarif -r out/gitleaks/gitleaks.sarif'
+        }
+      }
+    }
+    stage('SCA: OSV-Scanner') {
+      agent {
+        docker {
+          image 'ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde' // v2.7.1
+          args '--entrypoint='
+          reuseNode true
+        }
+      }
+      steps {
+        sh 'mkdir -p out/osv'
+        // 128은 「패키지 못 찾음」입니다. 취약점(1)과 구별해서 봅니다.
+        script {
+          def rc = sh(returnStatus: true, script: 'osv-scanner scan source -r --config=exceptions/osv-scanner.toml --format sarif --output-file out/osv/osv.sarif shop-api')
+          if (rc == 128) {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') { error('OSV-Scanner 128: 패키지를 못 찾았습니다. 취약점이 아니라 실행 문제입니다') }
+          } else if (rc != 0) {
+            catchError(buildResult: 'FAILURE', stageResult: 'FAILURE') { error("OSV-Scanner 종료 코드 ${rc}: 취약점 발견") }
+          }
+        }
+      }
+    }
+  }
+  post {
+    always {
+      recordIssues(tools: [sarif(pattern: 'out/**/*.sarif')])
+      archiveArtifacts artifacts: 'out/**', allowEmptyArchive: true
+    }
+  }
+}

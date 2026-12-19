@@ -1,0 +1,82 @@
+# baseline.yaml: ZAP Automation Framework 기본 스캔 계획입니다(06-08).
+# 06-03~06-05에서 명령행으로 하던 기본 스캔(크롤링 + 수동 규칙)을 파일 하나로 옮겼습니다.
+# 실행: make scan-zap-af PLAN=zap/baseline.yaml (CI는 ci/dast.yml의 zaproxy/action-af)
+# 키 이름은 DA 1-5절(Z38~Z53)에서 확인했습니다.
+# 보고서는 -plus 템플릿을 쓰지 않습니다. 요청·응답 본문(시험 입력)이 들어가기 때문입니다(7절 2항).
+env:
+  contexts:
+    - name: shop-api
+      urls:
+        # spider는 첫 주소에서 시작합니다. /는 링크 없는 JSON이라 검색 화면에서 시작합니다(P3 실측, Makefile ZAP_START).
+        - ${TARGET}${START}
+        - ${TARGET}
+      includePaths:
+        - ${TARGET}.*
+      excludePaths:
+        # 이미지 가져오기는 앱이 바깥 주소로 요청을 보내게 만들 수 있어 크롤링에서 뺍니다.
+        - ${TARGET}/api/images/fetch.*
+  vars:
+    # 컨테이너 환경 변수 TARGET·START가 있으면 그 값을 씁니다(make가 넘김, P3 실측으로 확인).
+    TARGET: http://host.docker.internal:8080
+    START: /search?q=sale
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+    rules:
+      # HTTP 랩에서는 Secure 쿠키 규칙(10011)이 검사하지 않습니다. 07-04 단위 테스트가 맡습니다.
+      - id: 10011
+        name: Cookie Without Secure Flag
+        threshold: Off
+
+  - type: spider
+    parameters:
+      context: shop-api
+      maxDuration: 1
+      maxDepth: 5
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/out
+      reportFile: baseline-report
+      reportTitle: shop-api 기본 스캔
+    risks: [high, medium, low, info]
+    confidences: [high, medium, low]
+
+  # DefectDojo의 ZAP 파서는 XML만 받습니다(09-01).
+  - type: report
+    parameters:
+      template: traditional-xml
+      reportDir: /zap/wrk/out
+      reportFile: baseline-report
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/out
+      reportFile: baseline-report
+
+  # SARIF도 확장자가 .json이라 같은 이름이면 위 JSON 보고서를 덮어씁니다. 이름을 따로 둡니다(랩 수정 실측).
+  - type: report
+    parameters:
+      template: sarif-json
+      reportDir: /zap/wrk/out
+      reportFile: baseline-report-sarif
+
+  # 마지막 작업에서 종료 코드 기준을 정합니다(DA Z34).
+  # High 이상이면 오류(1), Low 이상이면 경고(2). 경고만 있어도 2로 끝납니다.
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Low

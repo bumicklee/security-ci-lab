@@ -1,0 +1,75 @@
+V17 수정 패치: 같은 IP와 계정에서 로그인에 5번 실패하면 15분 동안 429로 막습니다. CWE-307, ASVS 6.3.1.
+고친 파일: shop-api/routes/auth.js, 새 파일 shop-api/lib/rate-limit.js
+확인: 07-04 test/V17-rate-limit.test.js가 통과하는지 봅니다.
+적용: LAB 루트에서 make fix V=V17 (git apply fixes/V17.patch). 되돌리기: make unfix V=V17
+
+diff --git a/shop-api/lib/rate-limit.js b/shop-api/lib/rate-limit.js
+new file mode 100644
+index 0000000..6684271
+--- /dev/null
++++ b/shop-api/lib/rate-limit.js
+@@ -0,0 +1,47 @@
++// lib/rate-limit.js: 로그인 실패 횟수를 세어 너무 많으면 잠시 막는 미들웨어입니다. V17 수정 패치가 더합니다.
++// 07-04 test/V17-rate-limit.test.js가 이 동작을 확인합니다.
++// 기록은 프로세스 메모리에만 둡니다. 서버가 여러 대면 Redis 같은 공용 저장소가 필요합니다.
++
++function createLoginLimiter({ maxFailures = 5, windowMs = 15 * 60 * 1000, now = Date.now } = {}) {
++  const failures = new Map();
++
++  function keyOf(req) {
++    const email = String((req.body && req.body.email) || '').toLowerCase();
++    return `${req.ip}|${email}`;
++  }
++
++  function current(key) {
++    const entry = failures.get(key);
++    if (entry && now() - entry.first > windowMs) {
++      failures.delete(key);
++      return undefined;
++    }
++    return entry;
++  }
++
++  return function loginLimiter(req, res, next) {
++    const key = keyOf(req);
++    const entry = current(key);
++    if (entry && entry.count >= maxFailures) {
++      const waitSeconds = Math.ceil((entry.first + windowMs - now()) / 1000);
++      res.set('Retry-After', String(Math.max(waitSeconds, 1)));
++      return res.status(429).json({ error: 'too many login attempts' });
++    }
++
++    // 응답을 보내기 직전에 결과를 기록합니다. 401이면 실패를 세고, 200이면 기록을 지웁니다.
++    const sendJson = res.json.bind(res);
++    res.json = (body) => {
++      if (res.statusCode === 401) {
++        const next = current(key) || { count: 0, first: now() };
++        next.count += 1;
++        failures.set(key, next);
++      } else if (res.statusCode === 200) {
++        failures.delete(key);
++      }
++      return sendJson(body);
++    };
++    return next();
++  };
++}
++
++module.exports = { createLoginLimiter };
+diff --git a/shop-api/routes/auth.js b/shop-api/routes/auth.js
+index 0b39fff..1027e42 100644
+--- a/shop-api/routes/auth.js
++++ b/shop-api/routes/auth.js
+@@ -46,8 +46,10 @@ module.exports = function authRouter({ db, config }) {
+ 
+   router.post('/register', register);
+ 
+-  // V17: 로그인 시도 횟수를 제한하지 않습니다(fixes/V17.patch에서 고침).
+-  router.post('/login', login);
++  // V17 고침: 같은 IP와 계정에서 5번 실패하면 15분 동안 429로 막습니다.
++  const { createLoginLimiter } = require('../lib/rate-limit');
++  const loginLimiter = createLoginLimiter({ maxFailures: 5, windowMs: 15 * 60 * 1000 });
++  router.post('/login', loginLimiter, login);
+ 
+   return router;
+ };

@@ -1,0 +1,41 @@
+# .gitignore: 랩 실행 결과와 로컬 파일을 저장소에 넣지 않습니다(01-08).
+# 스캔 결과는 out/<도구>/ 아래에 쌓입니다.
+out/
+node_modules/
+*.log
+.DS_Store
+
+# 로컬 시크릿 파일. V07 실습 브랜치(scripts/plant-v07.sh)가 커밋 기록에만 남깁니다.
+.env
+.env.*
+!.env.example
+
+# 05-06 실습용 cosign 개인키. 절대 커밋하지 않습니다. 공개키(cosign.pub)는 검증에 쓰므로 커밋해도 됩니다.
+cosign.key
+*.key
+
+# CodeQL 데이터베이스, Python 캐시
+codeql-db/
+__pycache__/
+*.pyc
+.secrets.baseline.tmp
+schemathesis-report/
+.artifacts/
+
+# 11부 AI 랩: PR-Agent 설정은 make ai-pr-agent-config가 루트로 복사한 사본입니다. 원본은 ai/review/에 있습니다.
+/.pr_agent.toml
+# 12-03 퍼징·12-04 변이 시험 결과. 퍼저가 찾은 충돌 입력은 커밋하지 않습니다.
+shop-api/crash-*
+shop-api/timeout-*
+shop-api/fuzz/corpus/*/crash-*
+# 퍼저가 실행 중에 코퍼스 폴더에 더하는 입력(이름이 해시값)도 커밋하지 않습니다. 손으로 만든 seed-* 파일만 남깁니다.
+shop-api/fuzz/corpus/*/*
+!shop-api/fuzz/corpus/*/seed-*
+shop-api/.stryker-tmp/
+shop-api/reports/
+
+# Schemathesis 4.x가 저장소 맨 위에 만드는 캐시 폴더(P3 실측)
+.schemathesis/
+
+# Java 빌드 결과
+target/

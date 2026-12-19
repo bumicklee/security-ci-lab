@@ -1,0 +1,10 @@
+# .github/CODEOWNERS: 11-05의 제안을 옮긴 파일입니다. AI 리뷰 지침·설정·워크플로 변경은 보안 담당이 함께 봅니다.
+# 팀 이름(example-org/security-team)은 문서용 자리입니다. 내 포크에서 쓰려면 내 계정이나 팀으로 바꿉니다.
+# 브랜치 보호(또는 룰셋)에서 코드 소유자 리뷰를 필수로 켜야 실제로 병합이 막힙니다. 켜지 않으면 리뷰 요청만 갑니다.
+/ai/review/                         @example-org/security-team
+/ai/prompts/                        @example-org/security-team
+/ai/ai.lock                         @example-org/security-team
+/.pr_agent.toml                     @example-org/security-team
+/.github/copilot-instructions.md    @example-org/security-team
+/.github/instructions/              @example-org/security-team
+/.github/workflows/                 @example-org/security-team

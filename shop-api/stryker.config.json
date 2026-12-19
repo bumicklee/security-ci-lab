@@ -1,0 +1,29 @@
+{
+  "_설명": "12-04 「보안 테스트를 시험하기」 랩의 StrykerJS 설정입니다. 보안 테스트(07-03·07-04)가 지키는 코드에 변이를 넣어, 테스트가 그 변이를 잡는지(변이 점수) 봅니다. 고친 코드에서 테스트가 모두 통과해야 돌 수 있으므로 make fix-all 뒤에 make mutation으로 돌립니다. TODO(P2 확인): StrykerJS 10.1.1이 이 설명 키를 경고만 하고 넘어가는지, jest-runner 판, 보고서 경로 키 이름.",
+  "packageManager": "npm",
+  "testRunner": "jest",
+  "jest": {
+    "configFile": "jest.config.js"
+  },
+  "mutate": [
+    "routes/orders.js",
+    "routes/auth.js",
+    "lib/rate-limit.js",
+    "app.js"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": {
+    "fileName": "../out/stryker/mutation.html"
+  },
+  "jsonReporter": {
+    "fileName": "../out/stryker/mutation.json"
+  },
+  "thresholds": {
+    "high": 80,
+    "low": 60,
+    "break": null
+  },
+  "timeoutMS": 10000,
+  "concurrency": 2
+}

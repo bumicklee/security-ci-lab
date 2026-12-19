@@ -1,0 +1,25 @@
+{
+ "_설명": "ai_eval.py 시험용 리뷰 회차 결과(가짜)입니다.",
+ "model": "fixture",
+ "run": 1,
+ "findings": [
+  {
+   "file": "shop-api/routes/products.js",
+   "line": 17,
+   "cwe": "CWE-89",
+   "title": "SQL 조립"
+  },
+  {
+   "file": "routes/orders.js",
+   "line": 23,
+   "cwe": "CWE-639",
+   "title": "소유권 검사 없음"
+  },
+  {
+   "file": "shop-api/lib/thumb.js",
+   "line": 11,
+   "cwe": "CWE-78",
+   "title": "셸 명령"
+  }
+ ]
+}

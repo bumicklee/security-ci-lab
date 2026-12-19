@@ -1,0 +1,116 @@
+V21: Terraform 설정 실수(CWE-732) 세 가지 고치기
+글: 05-03(Terraform 검사: trivy config·Checkov)
+무엇을:
+  ① s3.tf: 버킷 ACL을 private으로, 공개 접근 차단 네 항목을 켜고, 저장 암호화를 더합니다.
+     접근 로그는 실습 범위 밖이라 #trivy:ignore 주석에 이유와 만료일(exp)을 달았습니다(5단계).
+  ② network.tf: SSH(22번)를 0.0.0.0/0 대신 관리망 대역(var.admin_cidr, 문서용 198.51.100.0/24)에만 엽니다.
+  ③ instance.tf: http_tokens = "required"로 IMDSv1을 막고, 루트 볼륨을 암호화합니다.
+왜: 누구나 읽는 버킷, 인터넷 전체에 열린 SSH, 토큰 없는 메타데이터 요청은 클라우드 침해의 흔한 출발점입니다.
+검사만 합니다. terraform apply는 하지 않습니다.
+적용: make fix V=V21   되돌리기: make unfix V=V21
+
+diff --git a/infra/terraform/instance.tf b/infra/terraform/instance.tf
+index 4a8063c..766d4e0 100644
+--- a/infra/terraform/instance.tf
++++ b/infra/terraform/instance.tf
+@@ -1,16 +1,21 @@
+ # instance.tf: 앱 서버 EC2 인스턴스입니다(05-03).
+-# V21 ③: 인스턴스 메타데이터 서비스 v1(IMDSv1)을 허용합니다(fixes/V21.patch에서 고침).
+-# Checkov CKV_AWS_79가 잡을 것으로 예상합니다.
++# V21 ③ 고침: 메타데이터 요청에 토큰(IMDSv2)을 요구합니다(fixes/V21.patch).
+ 
+ resource "aws_instance" "app" {
+   ami                    = var.ami_id
+   instance_type          = "t3.micro"
+   vpc_security_group_ids = [aws_security_group.app.id]
+ 
+-  # V21 ③: http_tokens = "optional"이면 토큰 없는 v1 요청도 받습니다.
++  # http_tokens = "required"면 토큰 없는 v1 요청을 받지 않습니다.
+   metadata_options {
+-    http_endpoint = "enabled"
+-    http_tokens   = "optional"
++    http_endpoint               = "enabled"
++    http_tokens                 = "required"
++    http_put_response_hop_limit = 1
++  }
++
++  # 루트 볼륨 암호화(Checkov CKV_AWS_8)
++  root_block_device {
++    encrypted = true
+   }
+ 
+   tags = {
+diff --git a/infra/terraform/network.tf b/infra/terraform/network.tf
+index 91a4edb..1e1e846 100644
+--- a/infra/terraform/network.tf
++++ b/infra/terraform/network.tf
+@@ -1,6 +1,5 @@
+ # network.tf: 앱 서버의 보안 그룹입니다(05-03).
+-# V21 ②: SSH(22번)를 0.0.0.0/0, 즉 인터넷 전체에 엽니다(fixes/V21.patch에서 고침).
+-# Checkov CKV_AWS_24가 잡을 것으로 예상합니다.
++# V21 ② 고침: SSH(22번)를 관리망 대역(var.admin_cidr)에만 엽니다(fixes/V21.patch).
+ 
+ resource "aws_security_group" "app" {
+   name        = "shop-api-app"
+@@ -14,13 +13,12 @@ resource "aws_security_group" "app" {
+     cidr_blocks = ["203.0.113.0/24"]
+   }
+ 
+-  # V21 ②: SSH를 모든 주소에 엽니다.
+   ingress {
+-    description = "ssh"
++    description = "ssh from admin network"
+     from_port   = 22
+     to_port     = 22
+     protocol    = "tcp"
+-    cidr_blocks = ["0.0.0.0/0"]
++    cidr_blocks = [var.admin_cidr]
+   }
+ 
+   egress {
+diff --git a/infra/terraform/s3.tf b/infra/terraform/s3.tf
+index 7b5afd6..2176f90 100644
+--- a/infra/terraform/s3.tf
++++ b/infra/terraform/s3.tf
+@@ -1,7 +1,9 @@
+ # s3.tf: 영수증 파일을 두는 S3 버킷입니다(05-03).
+-# V21 ①: 버킷 ACL이 public-read라 누구나 읽을 수 있습니다(fixes/V21.patch에서 고침).
+-# Checkov CKV_AWS_20, trivy config의 S3 공개 접근 검사가 잡을 것으로 예상합니다.
++# V21 ① 고침: ACL을 private으로 바꾸고 공개 접근 차단을 모두 켰습니다(fixes/V21.patch).
++# 접근 로그 버킷은 이 실습 범위 밖이라 예외로 두고 만료일을 달았습니다(05-03 5단계).
++# Checkov에서 같은 결과를 억제할 때는 리소스 안에 checkov 억제 주석(skip, 체크 ID, 이유)을 답니다. 주석 예시를 그대로 적으면 Checkov 3.4.15가 이 줄을 억제 주석으로 읽다가 멈춥니다(P3 실측). 로깅 체크 ID는 CKV_AWS_18
+ 
++#trivy:ignore:aws-s3-enable-logging:exp:2027-03-31
+ resource "aws_s3_bucket" "receipts" {
+   bucket = var.receipts_bucket_name
+ }
+@@ -13,9 +15,27 @@ resource "aws_s3_bucket_ownership_controls" "receipts" {
+   }
+ }
+ 
+-# V21 ①: 공개 읽기 ACL
+ resource "aws_s3_bucket_acl" "receipts" {
+   depends_on = [aws_s3_bucket_ownership_controls.receipts]
+   bucket     = aws_s3_bucket.receipts.id
+-  acl        = "public-read"
++  acl        = "private"
++}
++
++# 공개 ACL·공개 정책을 모두 막습니다(Checkov CKV_AWS_53~56).
++resource "aws_s3_bucket_public_access_block" "receipts" {
++  bucket                  = aws_s3_bucket.receipts.id
++  block_public_acls       = true
++  block_public_policy     = true
++  ignore_public_acls      = true
++  restrict_public_buckets = true
++}
++
++# 저장 데이터 암호화(Checkov CKV_AWS_19)
++resource "aws_s3_bucket_server_side_encryption_configuration" "receipts" {
++  bucket = aws_s3_bucket.receipts.id
++  rule {
++    apply_server_side_encryption_by_default {
++      sse_algorithm = "AES256"
++    }
++  }
+ }

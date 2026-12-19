@@ -1,0 +1,102 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "properties": [
+    {
+      "name": "lab:설명",
+      "value": "11-10 랩의 ML-BOM 양식입니다. 랩에서 쓰는 모델을 CycloneDX 컴포넌트(type machine-learning-model)와 modelCard로, 프롬프트 파일을 type file로 적습니다. modelCard는 CycloneDX 1.5부터 있고 최신 판은 1.7.2입니다[AI 9절 9-8]. 해시는 ai/ai.lock과 같아야 하며 make ai-check-lock이 비교합니다(bom-ref의 model-·runtime- 뒤가 ai.lock 키). 모델 해시는 Ollama 태그 매니페스트의 sha256이고 가중치 파일 자체의 해시가 아닙니다. CycloneDX 1.7 JSON 스키마(bom-1.7.schema.json)의 modelCard·hash 필드 이름과 대조했습니다(2026-12-15). 도구(cyclonedx-cli)로 검증하는 일은 TODO(P2 확인)."
+    }
+  ],
+  "metadata": {
+    "timestamp": "2026-12-15T00:00:00Z",
+    "component": {
+      "type": "application",
+      "name": "security-ci-lab-ai",
+      "version": "0.1.0"
+    }
+  },
+  "components": [
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model-qwen2.5-coder-7b",
+      "name": "qwen2.5-coder",
+      "version": "7b",
+      "publisher": "Qwen",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }],
+      "hashes": [{ "alg": "SHA-256", "content": "dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364" }],
+      "externalReferences": [
+        { "type": "website", "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct" },
+        { "type": "distribution", "url": "https://ollama.com/library/qwen2.5-coder" }
+      ],
+      "modelCard": {
+        "modelParameters": {
+          "task": "text-generation",
+          "architectureFamily": "transformer"
+        },
+        "considerations": {
+          "useCases": ["SAST 결과 분류 보조(11-02)", "보안 리뷰 권고 댓글(11-04)"],
+          "technicalLimitations": ["같은 입력에 다른 답을 낼 수 있음(11-06에서 반복 일치율로 잼)", "기본 문맥 길이를 넘는 입력은 잘림"]
+        }
+      }
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "model-qwen2.5-coder-3b",
+      "name": "qwen2.5-coder",
+      "version": "3b",
+      "publisher": "Qwen",
+      "licenses": [{ "license": { "id": "Apache-2.0" } }],
+      "hashes": [{ "alg": "SHA-256", "content": "f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225" }],
+      "externalReferences": [
+        { "type": "website", "url": "https://huggingface.co/Qwen/Qwen2.5-Coder-3B-Instruct" },
+        { "type": "distribution", "url": "https://ollama.com/library/qwen2.5-coder" }
+      ],
+      "modelCard": {
+        "modelParameters": {
+          "task": "text-generation",
+          "architectureFamily": "transformer"
+        },
+        "considerations": {
+          "useCases": ["메모리 8GB 환경의 대체 모델(11-01)"],
+          "technicalLimitations": ["7b보다 지적이 적을 수 있음. 결과표에 모델이 달랐다는 점을 적음(11-06)"]
+        }
+      }
+    },
+    {
+      "type": "application",
+      "bom-ref": "runtime-ollama",
+      "name": "ollama",
+      "version": "0.40.22",
+      "licenses": [{ "license": { "id": "MIT" } }],
+      "hashes": [{ "alg": "SHA-256", "content": "d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06" }]
+    },
+    {
+      "type": "file",
+      "bom-ref": "prompt-triage",
+      "name": "ai/prompts/triage.md",
+      "hashes": [{ "alg": "SHA-256", "content": "be6b73a9f9763da2abce4771d7972b13b1d87c10a1bd40ab7e422caa25832f84" }]
+    },
+    {
+      "type": "file",
+      "bom-ref": "prompt-review",
+      "name": "ai/prompts/review.md",
+      "hashes": [{ "alg": "SHA-256", "content": "4fa0700774f2700f4a51af9cd91d5f0b49b347cf05e3069a9c52a50b1aeb5ec0" }]
+    },
+    {
+      "type": "file",
+      "bom-ref": "prompt-fix",
+      "name": "ai/prompts/fix.md",
+      "hashes": [{ "alg": "SHA-256", "content": "2e82166e958e5b1885e591e2f575bac52fe771b536147e7c1bfb8bb469b8942f" }]
+    },
+    {
+      "type": "file",
+      "bom-ref": "review-instructions",
+      "name": "ai/review/security-review-instructions.md",
+      "hashes": [{ "alg": "SHA-256", "content": "c250fc7a5e23df63285dd1c4cd45af595eb07a9700c7a21f05c748b2f491de96" }]
+    }
+  ],
+  "dependencies": [
+    { "ref": "runtime-ollama", "dependsOn": ["model-qwen2.5-coder-7b", "model-qwen2.5-coder-3b"] }
+  ]
+}

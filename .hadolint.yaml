@@ -1,0 +1,12 @@
+# .hadolint.yaml: Hadolint 설정입니다(05-01). make scan-hadolint가 저장소 루트에서 읽습니다.
+# failure-threshold 이상 심각도의 규칙을 어기면 실패 코드로 끝납니다. 결과는 모두 출력됩니다.
+# 기본값은 info라 Info 규칙(DL3015 등)에도 실패합니다. 처음에는 warning으로 시작합니다(SC C 1절).
+failure-threshold: warning
+
+# 믿는 레지스트리만 FROM에 쓰게 합니다. 고친 Dockerfile(V19)은 gcr.io의 distroless를 씁니다.
+trustedRegistries:
+  - docker.io
+  - gcr.io
+
+# 끄는 규칙은 이유와 함께 적습니다. 지금은 끄는 규칙이 없습니다.
+ignored: []

@@ -1,0 +1,41 @@
+# exec-string-concat.yaml: V05(셸 명령 조립)를 잡는 우리 규칙입니다(02-03 연습, 02-11 비교).
+# 문자열을 이어 붙여 만든 명령을 child_process의 exec·execSync에 넘기면 알립니다.
+# 테스트: 같은 이름의 .js 파일(ruleid:, ok: 주석). make test-rules로 돌립니다.
+# 한계: 명령 문자열을 다른 함수에서 만들어 넘기면 놓칩니다. execFile처럼 셸을 거치지 않는 호출은 보지 않습니다.
+rules:
+  - id: exec-string-concat
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      문자열을 이어 붙인 셸 명령을 exec에 넘깁니다. 이어 붙인 값에 사용자 입력이 섞이면 명령 인젝션이 됩니다.
+      셸을 거치지 않는 파일 API나 execFile(명령, [인자])을 쓰고 이름은 허용 모양만 받으세요(V05, fixes/V05.patch).
+    metadata:
+      cwe: "CWE-78: Improper Neutralization of Special Elements used in an OS Command"
+      vuln: V05
+      post: "02-03"
+    patterns:
+      # 이름만 꺼낸 exec(…)와 child_process.exec(…)만 봅니다.
+      # better-sqlite3의 db.exec(SQL)나 정규식의 re.exec(문자열) 같은 다른 exec는 잡지 않습니다.
+      - pattern-either:
+          - pattern: exec($A + $B, ...)
+          - pattern: exec(`...${$X}...`, ...)
+          - pattern: execSync($A + $B, ...)
+          - pattern: execSync(`...${$X}...`, ...)
+          - patterns:
+              - pattern-either:
+                  - pattern: $CP.exec($A + $B, ...)
+                  - pattern: $CP.execSync($A + $B, ...)
+              - metavariable-regex:
+                  metavariable: $CP
+                  regex: ^(child_process|childProcess|cp)$
+          # 먼저 변수에 이어 붙여 두고 그 변수를 넘기는 모양입니다.
+          - patterns:
+              - pattern-inside: |
+                  $CMD = $A + $B;
+                  ...
+              - pattern-either:
+                  - pattern: exec($CMD, ...)
+                  - pattern: execSync($CMD, ...)
+      # 이어 붙인 값이 문자열 상수뿐이면 위험하지 않습니다.
+      - pattern-not: exec("..." + "...", ...)
+      - pattern-not: execSync("..." + "...", ...)

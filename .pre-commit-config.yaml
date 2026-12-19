@@ -1,0 +1,29 @@
+# .pre-commit-config.yaml: 커밋 직전에 도는 빠른 검사입니다(03-03, 08-07).
+# 설치: pre-commit install. 각자 한 번씩 해야 훅이 돕니다.
+# 로컬 훅은 SKIP=gitleaks나 git commit --no-verify로 우회할 수 있습니다.
+# 그래서 CI(ci/security.yml)에서 같은 검사를 한 번 더 합니다.
+repos:
+  # Gitleaks 공식 훅. rev는 태그가 아니라 v8.30.1의 커밋 SHA로 고정합니다(check-pins가 봅니다, 05-07).
+  # 훅 내용: gitleaks git --pre-commit --redact --staged --verbose (SS 5-1절)
+  # 기본 설정 파일은 루트 .gitleaks.toml입니다. 사내 규칙(rules/gitleaks/gitleaks.toml)을 쓰려고 args로 넘깁니다(03-03, 03-04).
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: 83d9cd684c87d95d656c1458ef04895a7f1cbd8e # frozen: v8.30.1
+    hooks:
+      - id: gitleaks
+        args: ["--config", "rules/gitleaks/gitleaks.toml"]
+
+  # 우리 저장소 안의 빠른 검사. 네트워크와 Docker가 필요 없습니다.
+  - repo: local
+    hooks:
+      - id: check-exceptions
+        name: 예외 만료일 검사(08-05)
+        entry: python3 scripts/check_exceptions.py
+        language: system
+        pass_filenames: false
+        files: ^exceptions/
+      - id: check-pins-workflows
+        name: 워크플로 액션 고정 검사(05-07)
+        entry: python3 scripts/check_pins.py --only workflows
+        language: system
+        pass_filenames: false
+        files: ^(\.github/workflows|ci)/|^\.pre-commit-config\.yaml$

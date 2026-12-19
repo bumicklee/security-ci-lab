@@ -1,0 +1,213 @@
+# deploy-gate.yml: 8부 완성 배포 게이트입니다(08-09, 05-06).
+# 흐름: 이미지 빌드·서명·출처 증명 -> 스테이징 배포 -> 스테이징 DAST -> 서명 검증 -> 승인 -> 운영 배포.
+# 배포 단계는 가짜 환경입니다(echo만 합니다). 실제 클라우드를 부르지 않습니다.
+# 전제: 공개 저장소 포크에 staging·production 환경을 만들고, production에 필수 검토자와
+#       배포 브랜치 제한을 겁니다. Free 요금제의 비공개 저장소에서는 이 보호 규칙을 쓸 수 없습니다(SC D 11).
+# 쓰는 법: .github/workflows/deploy-gate.yml로 복사합니다.
+name: deploy-gate
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy, rollback, 또는 verify-only(게이트 시험)"
+        required: true
+        default: deploy
+        type: choice
+        options: [deploy, rollback, verify-only]
+      rollback_digest:
+        description: "rollback일 때 되돌릴 이미지 다이제스트(sha256:…)"
+        required: false
+        type: string
+      test_digest:
+        description: "verify-only일 때 검증할 이미지 다이제스트(sha256:…). 서명하지 않은 이미지를 주면 게이트가 막아야 합니다(08-09 실험)"
+        required: false
+        type: string
+
+permissions: {}
+
+jobs:
+  build-sign:
+    name: 빌드·서명·출처 증명
+    if: inputs.action == 'deploy'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+      id-token: write       # 키 없는 서명과 출처 증명에 OIDC 토큰이 필요합니다
+      attestations: write
+      artifact-metadata: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+      digest: ${{ steps.push.outputs.digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 빌드하고 올리기
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          image="ghcr.io/${REPO,,}/shop-api"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -t "$image:$SHA" shop-api
+          docker push "$image:$SHA"
+          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$image:$SHA" | cut -d@ -f2)"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+      - name: 다이제스트에 키 없는 서명
+        # 태그가 아니라 다이제스트에 서명합니다(05-06).
+        env:
+          IMAGE: ${{ steps.push.outputs.image }}
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE@$DIGEST"
+      - name: 출처 증명(SLSA build provenance)
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-name: ${{ steps.push.outputs.image }}
+          subject-digest: ${{ steps.push.outputs.digest }}
+          push-to-registry: true
+
+  staging:
+    name: 스테이징 배포(가짜)
+    needs: build-sign
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+    steps:
+      - name: 배포
+        env:
+          IMAGE: ${{ needs.build-sign.outputs.image }}
+          DIGEST: ${{ needs.build-sign.outputs.digest }}
+        run: echo "staging에 $IMAGE@$DIGEST 배포(가짜 환경)"
+
+  staging-dast:
+    name: 스테이징 DAST(기본 스캔)
+    needs: staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # 가짜 스테이징 대신 러너 안 127.0.0.1에 같은 코드를 띄워 검사합니다.
+      - run: make up-isolated
+      # Linux 러너에서는 ZAP을 host 네트워크로 띄워 127.0.0.1의 앱에 닿습니다(ci/dast.yml과 같음).
+      - run: make scan-zap-af PLAN=zap/baseline.yaml ZAP_NETWORK=host
+      - name: 판정(AF는 0 통과, 1 오류, 2 경고)
+        run: |
+          code="$(cat out/zap/af/exit-code-baseline.txt)"
+          echo "ZAP AF 종료 코드: $code"
+          test "$code" != "1"
+
+  verify:
+    name: 서명·출처 검증 게이트
+    needs: [build-sign, staging-dast]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      attestations: read
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+      - name: 서명 검증(서명한 워크플로 신원까지 확인)
+        env:
+          IMAGE: ${{ needs.build-sign.outputs.image }}
+          DIGEST: ${{ needs.build-sign.outputs.digest }}
+          REPO: ${{ github.repository }}
+        run: |
+          cosign verify "$IMAGE@$DIGEST" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "^https://github.com/${REPO}/\.github/workflows/deploy-gate\.yml@"
+      - name: 출처 증명 검증
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE: ${{ needs.build-sign.outputs.image }}
+          DIGEST: ${{ needs.build-sign.outputs.digest }}
+          REPO: ${{ github.repository }}
+        run: gh attestation verify "oci://$IMAGE@$DIGEST" -R "$REPO"
+
+  production:
+    name: 운영 배포(가짜, 승인 필요)
+    needs: [build-sign, verify]
+    runs-on: ubuntu-latest
+    # production 환경의 필수 검토자가 승인해야 이 잡이 시작됩니다.
+    environment: production
+    permissions:
+      contents: read
+      # 실제 클라우드라면 여기서만 OIDC로 역할을 받습니다(08-08, infra/aws-oidc/trust-policy.json).
+      # id-token: write
+    steps:
+      # - uses: aws-actions/configure-aws-credentials@<SHA> # v6.3.2
+      #   with:
+      #     role-to-assume: arn:aws:iam::111122223333:role/shop-api-deploy
+      #     aws-region: ap-northeast-2
+      - name: 배포
+        env:
+          IMAGE: ${{ needs.build-sign.outputs.image }}
+          DIGEST: ${{ needs.build-sign.outputs.digest }}
+        run: echo "production에 $IMAGE@$DIGEST 배포(가짜 환경)"
+
+  # 게이트 시험(08-09): 서명하지 않은 이미지의 다이제스트를 주면 이 잡이 실패해야 합니다.
+  # 예: 같은 레지스트리에 서명 없이 올린 이미지(ghcr.io/<계정>/<저장소>/shop-api@sha256:…)
+  verify-only:
+    name: 게이트 시험(서명 검증만)
+    if: inputs.action == 'verify-only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+      - name: 서명 검증(실패해야 정상인 시험 입력)
+        env:
+          DIGEST: ${{ inputs.test_digest }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$DIGEST" in sha256:*) ;; *) echo "::error::sha256:로 시작하는 다이제스트를 주세요"; exit 1 ;; esac
+          cosign verify "ghcr.io/${REPO,,}/shop-api@$DIGEST" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "^https://github.com/${REPO}/\.github/workflows/deploy-gate\.yml@"
+
+  rollback:
+    name: 되돌리기(가짜)
+    if: inputs.action == 'rollback'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          cosign-release: "v3.1.6"
+      - name: 되돌릴 이미지의 서명을 다시 검증
+        # 예전 이미지라도 이 워크플로가 서명한 것만 되돌립니다. 검증 없는 되돌리기는 게이트를 비켜 가는 길입니다.
+        env:
+          DIGEST: ${{ inputs.rollback_digest }}
+          REPO: ${{ github.repository }}
+        run: |
+          case "$DIGEST" in sha256:*) ;; *) echo "::error::sha256:로 시작하는 다이제스트를 주세요"; exit 1 ;; esac
+          cosign verify "ghcr.io/${REPO,,}/shop-api@$DIGEST" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity-regexp "^https://github.com/${REPO}/\.github/workflows/deploy-gate\.yml@"
+      - name: 이전 다이제스트로 되돌리기
+        env:
+          DIGEST: ${{ inputs.rollback_digest }}
+        run: echo "production을 $DIGEST로 되돌림(가짜 환경)"

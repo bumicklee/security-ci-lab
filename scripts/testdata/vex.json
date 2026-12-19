@@ -1,0 +1,14 @@
+{
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "GHSA-35jh-r3h4-6jhm",
+        "aliases": [
+          "CVE-2021-23337"
+        ]
+      },
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path"
+    }
+  ]
+}

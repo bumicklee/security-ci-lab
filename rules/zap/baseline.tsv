@@ -1,0 +1,15 @@
+# baseline.tsv: ZAP 패키지 스캔 규칙 설정 파일입니다(06-05). -c rules.tsv로 넘깁니다.
+# 한 줄에 「규칙 ID, 수준, (이름)」을 탭으로 나눕니다. 공백으로 나누면 적용되지 않습니다(DA Z35).
+# 수준: FAIL(종료 코드 1), WARN(2), INFO, IGNORE. 여기 없는 규칙은 기본 WARN입니다.
+# 바꾼 이유는 templates/triage-table.md의 오탐 처리 기록에 남깁니다.
+# 규칙 ID와 이름은 DA 1-10절에서 확인했습니다.
+10038	FAIL	(Content Security Policy (CSP) Header Not Set) V13
+10021	FAIL	(X-Content-Type-Options Header Missing) V13
+10020	FAIL	(Missing Anti-clickjacking Header) V13
+10010	FAIL	(Cookie No HttpOnly Flag) V14
+10054	FAIL	(Cookie without SameSite Attribute) V14
+10011	INFO	(Cookie Without Secure Flag) HTTP 랩에서는 검사하지 않음. 07-04 단위 테스트가 맡음
+90022	WARN	(Application Error Disclosure) V15. 어느 규칙에 걸리는지 실측
+10023	WARN	(Information Disclosure - Debug Error Messages) V15. 어느 규칙에 걸리는지 실측
+10098	WARN	(Cross-Domain Misconfiguration) V16. 넓은 CORS만 봄
+10036	IGNORE	(Server Leaks Version Information via "Server" HTTP Response Header Field) 실습 예시. 실측 뒤 오탐으로 확인한 규칙으로 바꿉니다

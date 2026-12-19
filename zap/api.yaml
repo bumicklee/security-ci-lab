@@ -1,0 +1,68 @@
+# api.yaml: OpenAPI 스펙(3.0.x)으로 API를 검사하는 계획입니다(06-09).
+# 스펙은 컨테이너의 /zap/wrk/spec/openapi.yaml로 붙입니다(Makefile scan-zap-af).
+# targetUrl로 스펙의 servers 주소를 컨테이너에서 닿는 주소로 바꿉니다.
+# 스펙에 없는 경로(V18 /api/debug/config)는 이 계획이 보지 못합니다. 06-09 5단계에서 확인합니다.
+# 실행: make scan-zap-af PLAN=zap/api.yaml CONFIRM=yes
+env:
+  contexts:
+    - name: shop-api
+      urls:
+        - ${TARGET}
+      includePaths:
+        - ${TARGET}/api/.*
+      excludePaths:
+        - ${TARGET}/api/images/fetch.*
+  vars:
+    TARGET: http://host.docker.internal:8080
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: openapi
+    parameters:
+      apiFile: /zap/wrk/spec/openapi.yaml
+      context: shop-api
+      targetUrl: ${TARGET}
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: shop-api
+      maxScanDurationInMins: 20
+      delayInMs: 50
+    policyDefinition:
+      defaultStrength: Medium
+      defaultThreshold: Medium
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/out
+      reportFile: api-report
+      reportTitle: shop-api API 스캔
+
+  - type: report
+    parameters:
+      template: traditional-xml
+      reportDir: /zap/wrk/out
+      reportFile: api-report
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/out
+      reportFile: api-report
+
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Medium

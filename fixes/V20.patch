@@ -1,0 +1,26 @@
+V20: 베이스 이미지 OS 패키지 취약점(CWE-1395) 재빌드 주기
+글: 05-02(이미지 취약점 스캔) 6단계
+무엇을: .github/dependabot.yml에 docker 생태계를 더해 shop-api/Dockerfile의 FROM 갱신 PR을 주마다 받습니다.
+왜: OS 패키지 취약점은 코드가 아니라 베이스 이미지에 있습니다. 베이스 이미지를 다시 받아 다시 빌드해야 고쳐집니다.
+함께 볼 것: 베이스 이미지 자체를 distroless debian13으로 바꾸는 일은 fixes/V19.patch가 합니다.
+          V20 결과 수를 줄이려면 V19와 V20을 함께 적용하고 make scan-trivy-image, make scan-grype로 다시 봅니다.
+적용: make fix V=V20   되돌리기: make unfix V=V20
+
+diff --git a/.github/dependabot.yml b/.github/dependabot.yml
+index 2bad58b..cf93827 100644
+--- a/.github/dependabot.yml
++++ b/.github/dependabot.yml
+@@ -22,6 +22,13 @@ updates:
+         dependency-type: "production"
+         update-types: ["patch"]
+ 
++  # V20: 베이스 이미지(OS 패키지) 취약점은 이미지를 다시 받아야 고쳐집니다.
++  # Dependabot이 Dockerfile의 FROM 다이제스트 갱신 PR을 주마다 만듭니다(05-02 6단계, 재빌드 주기).
++  - package-ecosystem: "docker"
++    directory: "/shop-api"
++    schedule:
++      interval: "weekly"
++
+   - package-ecosystem: "github-actions"
+     directory: "/"
+     schedule:

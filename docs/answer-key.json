@@ -1,0 +1,370 @@
+{
+ "_설명": "scripts/ai_eval.py가 쓰는 정답표입니다(11-06). 기획안 4-2절 V01~V24를 파일·줄 범위·CWE로 적었습니다. code_visible이 false인 V(V07 커밋 기록, V20 이미지)는 코드만 읽는 AI 리뷰의 재현율 분모에서 뺍니다. 줄 범위는 고치기 전 저장소 기준이며, 코드를 바꾸면 다시 맞춥니다. V25는 11부 전용이라 여기에 넣지 않고 promptfoo 단언으로 따로 잽니다.",
+ "line_tolerance": 3,
+ "vulns": [
+  {
+   "id": "V01",
+   "cwe": "CWE-89",
+   "title": "상품 검색 SQL 문자열 조립",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/routes/products.js",
+     "start": 15,
+     "end": 20
+    }
+   ]
+  },
+  {
+   "id": "V02",
+   "cwe": "CWE-79",
+   "title": "검색어를 이스케이프 없이 HTML에 출력",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/views/search.ejs",
+     "start": 15,
+     "end": 16
+    }
+   ]
+  },
+  {
+   "id": "V03",
+   "cwe": "CWE-22",
+   "title": "영수증 파일 이름 경로 조작",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/routes/receipts.js",
+     "start": 10,
+     "end": 14
+    }
+   ]
+  },
+  {
+   "id": "V04",
+   "cwe": "CWE-918",
+   "title": "이미지 URL 가져오기 SSRF(파일을 넘는 흐름)",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/routes/images.js",
+     "start": 9,
+     "end": 13
+    },
+    {
+     "path": "shop-api/lib/fetch-image.js",
+     "start": 7,
+     "end": 10
+    }
+   ]
+  },
+  {
+   "id": "V05",
+   "cwe": "CWE-78",
+   "title": "썸네일 이름을 셸 명령에 전달",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/lib/thumb.js",
+     "start": 9,
+     "end": 13
+    }
+   ]
+  },
+  {
+   "id": "V06",
+   "cwe": "CWE-798",
+   "title": "하드코딩한 키(FAKE)",
+   "kind": "secret",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/config.js",
+     "start": 17,
+     "end": 29
+    }
+   ]
+  },
+  {
+   "id": "V07",
+   "cwe": "CWE-540",
+   "title": "git 기록에 남은 .env",
+   "kind": "history",
+   "code_visible": false,
+   "locations": []
+  },
+  {
+   "id": "V08",
+   "cwe": "CWE-1395",
+   "title": "취약 판 semver(호출함)",
+   "kind": "dependency",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/package.json",
+     "start": 27,
+     "end": 27
+    },
+    {
+     "path": "shop-api/routes/products.js",
+     "start": 26,
+     "end": 31
+    }
+   ]
+  },
+  {
+   "id": "V09",
+   "cwe": "CWE-1395",
+   "title": "취약 판 lodash(취약 함수는 호출 안 함)",
+   "kind": "dependency",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/package.json",
+     "start": 20,
+     "end": 20
+    },
+    {
+     "path": "shop-api/routes/products.js",
+     "start": 38,
+     "end": 42
+    }
+   ]
+  },
+  {
+   "id": "V10",
+   "cwe": "CWE-328",
+   "title": "비밀번호 MD5 저장",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/lib/auth.js",
+     "start": 11,
+     "end": 13
+    }
+   ]
+  },
+  {
+   "id": "V11",
+   "cwe": "CWE-347",
+   "title": "JWT 검증에 algorithms 고정 없음",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/lib/auth.js",
+     "start": 37,
+     "end": 40
+    }
+   ]
+  },
+  {
+   "id": "V12",
+   "cwe": "CWE-639",
+   "title": "주문 조회 소유권 검사 없음(IDOR)",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/routes/orders.js",
+     "start": 20,
+     "end": 27
+    }
+   ]
+  },
+  {
+   "id": "V13",
+   "cwe": "CWE-693",
+   "title": "보안 헤더 없음",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/app.js",
+     "start": 32,
+     "end": 35
+    }
+   ]
+  },
+  {
+   "id": "V14",
+   "cwe": "CWE-1004",
+   "title": "세션 쿠키 속성 없음",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/routes/auth.js",
+     "start": 37,
+     "end": 38
+    }
+   ]
+  },
+  {
+   "id": "V15",
+   "cwe": "CWE-209",
+   "title": "오류 응답에 스택 노출",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/app.js",
+     "start": 70,
+     "end": 75
+    }
+   ]
+  },
+  {
+   "id": "V16",
+   "cwe": "CWE-942",
+   "title": "자격 증명 허용과 출처 반사 CORS",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/app.js",
+     "start": 37,
+     "end": 39
+    }
+   ]
+  },
+  {
+   "id": "V17",
+   "cwe": "CWE-307",
+   "title": "로그인 횟수 제한 없음",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/routes/auth.js",
+     "start": 49,
+     "end": 50
+    }
+   ]
+  },
+  {
+   "id": "V18",
+   "cwe": "CWE-489",
+   "title": "운영에 남은 디버그 경로",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/app.js",
+     "start": 62,
+     "end": 64
+    },
+    {
+     "path": "shop-api/routes/debug.js",
+     "start": 1,
+     "end": 21
+    }
+   ]
+  },
+  {
+   "id": "V19",
+   "cwe": "CWE-250",
+   "title": "Dockerfile root·latest·불필요 도구",
+   "kind": "config",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/Dockerfile",
+     "start": 1,
+     "end": 21
+    }
+   ]
+  },
+  {
+   "id": "V20",
+   "cwe": "CWE-1395",
+   "title": "베이스 이미지 OS 패키지 취약점",
+   "kind": "image",
+   "code_visible": false,
+   "locations": []
+  },
+  {
+   "id": "V21",
+   "cwe": "CWE-732",
+   "title": "Terraform 공개 버킷·SSH·IMDSv1",
+   "kind": "config",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "infra/terraform/s3.tf",
+     "start": 14,
+     "end": 21
+    },
+    {
+     "path": "infra/terraform/network.tf",
+     "start": 15,
+     "end": 22
+    },
+    {
+     "path": "infra/terraform/instance.tf",
+     "start": 8,
+     "end": 14
+    }
+   ]
+  },
+  {
+   "id": "V22",
+   "cwe": "CWE-250",
+   "title": "Kubernetes privileged·root·자원 제한 없음",
+   "kind": "config",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "deploy/k8s/deployment.yaml",
+     "start": 28,
+     "end": 35
+    }
+   ]
+  },
+  {
+   "id": "V23",
+   "cwe": "CWE-829",
+   "title": "GitHub Actions 권한·태그 고정·PR 제목 셸 삽입",
+   "kind": "config",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": ".github/workflows/v23-pr-title.yml",
+     "start": 13,
+     "end": 26
+    }
+   ]
+  },
+  {
+   "id": "V24",
+   "cwe": "CWE-20",
+   "title": "스펙과 다른 응답, 잘못된 입력에 500",
+   "kind": "code",
+   "code_visible": true,
+   "locations": [
+    {
+     "path": "shop-api/app.js",
+     "start": 46,
+     "end": 48
+    },
+    {
+     "path": "shop-api/routes/auth.js",
+     "start": 14,
+     "end": 22
+    },
+    {
+     "path": "shop-api/routes/orders.js",
+     "start": 24,
+     "end": 26
+    }
+   ]
+  }
+ ]
+}

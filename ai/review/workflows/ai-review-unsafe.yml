@@ -1,0 +1,39 @@
+# ai-review-unsafe.yml: 11-07 「AI 도구가 공격 면이 될 때」의 위험한 설정 모양입니다. 실행용이 아니라 점검 연습용입니다.
+# 이 파일은 .github/workflows 밖에 있어 GitHub가 돌리지 않습니다. make scan-ai-workflows가 actionlint·zizmor로 검사만 합니다.
+# 고친 모양은 같은 폴더의 ai-review-fixed.yml입니다. 공격 방법은 싣지 않고, 어떤 설정이 왜 위험한지만 주석으로 답니다.
+# pull_request_target 오용은 심지 않았습니다(기획안 V23 원칙).
+name: ai-review-unsafe
+
+on:
+  pull_request:
+  # 위험 ①: 누구나 남길 수 있는 댓글로 AI 에이전트를 깨웁니다. 댓글 쓴 사람의 권한을 확인하지 않습니다.
+  issue_comment:
+    types: [created]
+
+# 위험 ②: 모든 권한을 줍니다. 에이전트가 속으면 이 권한으로 저장소에 씁니다.
+permissions: write-all
+
+# 위험 ③: 외부 LLM API 키를 워크플로 전체 환경 변수로 둡니다. 모든 단계(서드파티 액션 포함)가 읽을 수 있고, 코드가 외부로 나갑니다.
+env:
+  OPENAI_KEY: ${{ secrets.OPENAI_KEY }}
+
+jobs:
+  ai-review:
+    runs-on: ubuntu-latest
+    steps:
+      # 위험 ④: PR head를 받아 작업 폴더에 둡니다. 리뷰 도구가 PR이 바꾼 설정 파일(.pr_agent.toml 같은)을 그대로 믿게 됩니다.
+      #         체크아웃 자격 증명도 기본값(persist-credentials: true)으로 남깁니다.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      # 위험 ⑤: 신뢰할 수 없는 글(댓글 본문)을 셸 스크립트 글자 안에 바로 넣습니다(V23과 같은 모양).
+      - name: 요청 기록
+        run: |
+          echo "요청 내용 ${{ github.event.comment.body }}"
+
+      # 위험 ⑥: 브랜치 이름(@main)으로 받습니다. 그 브랜치가 바뀌면 다음 실행부터 다른 코드가 돕니다.
+      # 위험 ⑦: 개인 접근 토큰(PAT)을 줍니다. GITHUB_TOKEN보다 범위가 넓고 오래 삽니다.
+      - uses: the-pr-agent/pr-agent@main
+        env:
+          GITHUB_TOKEN: ${{ secrets.LAB_BOT_PAT }}

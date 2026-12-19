@@ -1,0 +1,42 @@
+# kyverno-restricted.yaml: 05-04 6단계에서 읽는 Kyverno 정책 예시입니다.
+# 정적 검사(kube-linter, trivy config)는 PR에서 파일을 보고, Kyverno는 클러스터가 받을 때 막습니다.
+# 이 랩은 클러스터에 적용하지 않습니다. 읽기용입니다.
+# TODO(P2 확인): Kyverno 최신 판의 필드 이름(validationFailureAction과 validate.failureAction)
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: shop-disallow-privileged-and-root
+  annotations:
+    policies.kyverno.io/title: 특권 컨테이너와 root 실행 막기
+    policies.kyverno.io/description: >-
+      shop 네임스페이스의 Pod가 privileged로 돌거나 root로 실행되면 거부합니다.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: no-privileged
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [shop]
+      validate:
+        message: "privileged 컨테이너는 허용하지 않습니다(V22)."
+        pattern:
+          spec:
+            containers:
+              - =(securityContext):
+                  =(privileged): "false"
+    - name: run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds: [Pod]
+              namespaces: [shop]
+      validate:
+        message: "runAsNonRoot: true가 필요합니다(V22)."
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true

@@ -1,0 +1,57 @@
+# iac.yml: Terraform·Kubernetes 설정 검사 워크플로입니다(05-03, 05-04, 08-02).
+# 쓰는 법: .github/workflows/iac.yml로 복사합니다. infra/·deploy/를 바꾼 PR에서만 돕니다.
+# security.yml과 나눈 이유: 고친 뒤(make fix-all)에도 V 범위 밖 결과가 남습니다(trivy config의 AWS-0104·KSV-0014 등,
+# Checkov의 로깅·KMS 규칙, P3 실측). 이 결과가 IaC와 무관한 모든 PR을 막지 않게 파일 경로로 나눴습니다.
+# 남은 결과는 판단표(templates/triage-table.md)와 예외(exceptions/)로 정리한 뒤 이 워크플로를 필수 검사로 올립니다.
+name: iac
+
+on:
+  pull_request:
+    paths:
+      - "infra/**"
+      - "deploy/**"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  iac:
+    name: IaC·Kubernetes 검사(trivy config, Checkov, kube-linter)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: trivy config(결과가 있으면 1)
+        # --exit-code 1이 없으면 결과가 있어도 0입니다(05-03). 한 도구가 실패해도 뒤 도구를 돌리고 마지막에 판정합니다.
+        run: make scan-trivy-config STRICT=1 TRIVY_CONFIG_TARGETS="infra/terraform deploy/k8s" TRIVY_ARGS="--exit-code 1"
+        continue-on-error: true
+        id: trivy
+      - name: Checkov(--soft-fail 없음)
+        run: make scan-checkov STRICT=1 CHECKOV_DIRS="infra/terraform deploy/k8s"
+        continue-on-error: true
+        id: checkov
+      - name: kube-linter
+        run: make scan-kube-linter STRICT=1
+        continue-on-error: true
+        id: kubelinter
+      - name: 판정
+        env:
+          TRIVY: ${{ steps.trivy.outcome }}
+          CHECKOV: ${{ steps.checkov.outcome }}
+          KUBELINTER: ${{ steps.kubelinter.outcome }}
+        run: |
+          echo "trivy config: $TRIVY, Checkov: $CHECKOV, kube-linter: $KUBELINTER"
+          test "$TRIVY" = success -a "$CHECKOV" = success -a "$KUBELINTER" = success
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: iac-results
+          path: |
+            out/trivy-config
+            out/checkov
+            out/kube-linter

@@ -1,0 +1,55 @@
+캡스톤 PR5(10-03): 주인 확인이 빠진 새 엔드포인트(V12와 같은 종류, CWE-639)
+기준: make fix-all을 마친 routes/orders.js입니다. 고치기 전 상태에는 적용되지 않습니다.
+기대: 보안 테스트 단계(make test-security)에서만 멈춥니다. 범용 스캐너는 업무 규칙을 모릅니다.
+우리 Semgrep 규칙(order-route-without-owner-check)은 Number(req.params.id) 모양을 잡지 못할 것으로 예상합니다. 실측으로 확인합니다.
+적용: make capstone-pr PR=5
+
+diff --git a/shop-api/routes/orders.js b/shop-api/routes/orders.js
+index d7cd80f..84366e9 100644
+--- a/shop-api/routes/orders.js
++++ b/shop-api/routes/orders.js
+@@ -28,5 +28,12 @@ module.exports = function ordersRouter({ db, config }) {
+     res.json(toOrderView(order));
+   });
+ 
++  // 캡스톤 PR5: 주문 요약을 돌려주는 새 엔드포인트입니다. 주인 확인을 빠뜨렸습니다(V12와 같은 종류).
++  router.get('/:id/summary', requireAuth(config), (req, res) => {
++    const order = db.prepare('SELECT id, total, created_at FROM orders WHERE id = ?').get(Number(req.params.id));
++    if (!order) return res.status(404).json({ error: 'not found' });
++    res.json({ id: order.id, total: order.total, createdAt: order.created_at });
++  });
++
+   return router;
+ };
+diff --git a/shop-api/test/capstone-pr5-summary.test.js b/shop-api/test/capstone-pr5-summary.test.js
+new file mode 100644
+index 0000000..de16568
+--- /dev/null
++++ b/shop-api/test/capstone-pr5-summary.test.js
+@@ -0,0 +1,26 @@
++// test/capstone-pr5-summary.test.js: 캡스톤 PR5(10-03)가 함께 내는 권한 시험입니다.
++// 팀 규칙(PR 양식): 새 엔드포인트는 07-03 권한 시험 표를 함께 냅니다. 코드에 주인 확인이 없어 아래 둘째 시험이 실패합니다.
++const request = require('supertest');
++const { makeApp, loginAs } = require('./helpers');
++
++describe('캡스톤 PR5 CWE-639 주문 요약 권한', () => {
++  let app;
++  let aliceToken;
++  let bobToken;
++
++  beforeAll(async () => {
++    app = makeApp();
++    aliceToken = await loginAs(app, 'alice@example.com');
++    bobToken = await loginAs(app, 'bob@example.com');
++  });
++
++  test('본인(alice)은 자기 주문 1001의 요약을 본다', async () => {
++    const res = await request(app).get('/api/orders/1001/summary').set('Authorization', `Bearer ${aliceToken}`);
++    expect(res.status).toBe(200);
++  });
++
++  test('다른 사용자(bob)는 alice의 주문 1001 요약을 볼 수 없다', async () => {
++    const res = await request(app).get('/api/orders/1001/summary').set('Authorization', `Bearer ${bobToken}`);
++    expect(res.status).toBe(404);
++  });
++});

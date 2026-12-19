@@ -1,0 +1,16 @@
+{
+  "_설명": "09-04 PR 요약 댓글에 붙일 「고치는 법」 링크입니다. scripts/pr_summary.py는 규칙 ID만 봅니다. key(문자열이나 목록)가 규칙 ID 안에 낱말 단위로 들어 있거나(앞뒤가 영문자·숫자가 아님), 결과를 낸 도구 이름에 tools 값이 들어 있으면 링크를 붙입니다. 위에서부터 먼저 맞는 하나만 붙습니다. 짧은 낱말 하나(예: path)는 엉뚱한 규칙에 붙으므로 규칙 ID에 실제로 나오는 조각을 적습니다.",
+  "links": [
+    {"key": ["sql", "sqli", "sql-injection"], "title": "V01 SQL 조립 고치기(02-02, fixes/V01.patch)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/SQL_Injection_Prevention_Cheat_Sheet.html"},
+    {"key": ["xss", "raw-html-format"], "title": "V02 출력 이스케이프(06-06)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html"},
+    {"key": ["path-injection", "path-traversal", "traversal", "express-res-sendfile"], "title": "V03 경로 조작(fixes/V03.patch)", "url": "https://owasp.org/www-community/attacks/Path_Traversal"},
+    {"key": ["ssrf", "request-forgery"], "title": "V04 SSRF(02-11)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html"},
+    {"key": ["exec-string-concat", "command-line-injection", "detect-child-process"], "title": "V05 셸 명령 조립 고치기(fixes/V05.patch)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/OS_Command_Injection_Defense_Cheat_Sheet.html"},
+    {"key": ["jwt"], "title": "V11 JWT 서명 방식 고정(02-04)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"},
+    {"key": ["cookie-without-security-flags", "cookie"], "title": "V14 세션 쿠키 속성(07-04, fixes/V14.patch)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html"},
+    {"key": ["error-stack-in-response", "stack-trace-exposure"], "title": "V15 오류 응답에서 스택 빼기(07-04, fixes/V15.patch)", "url": "https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html"},
+    {"key": [], "tools": ["gitleaks", "betterleaks", "trufflehog"], "title": "시크릿 유출 대응(03-05, templates/secret-leak-runbook.md)", "url": "https://docs.github.com/en/code-security/secret-scanning"},
+    {"key": ["unpinned", "unpinned-uses", "unpinned-images"], "title": "액션 SHA 고정(05-05, 05-07)", "url": "https://docs.github.com/en/actions/reference/security/secure-use"},
+    {"key": ["template-injection"], "title": "워크플로 입력을 중간 환경 변수로(05-05)", "url": "https://docs.github.com/en/actions/reference/security/secure-use"}
+  ]
+}

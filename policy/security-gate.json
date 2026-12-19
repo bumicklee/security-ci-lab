@@ -1,0 +1,25 @@
+{
+  "_설명": "08-04 차단 정책. scripts/gate.py가 읽습니다. 숫자와 수준은 팀이 정하는 예시입니다. 처음에는 좁게 막고 넓혀 갑니다.",
+  "default": {
+    "block_levels": ["error"]
+  },
+  "tools": {
+    "semgrep": {"block_levels": ["error"]},
+    "gitleaks": {"block_levels": ["error", "warning", "note"], "_이유": "시크릿은 수준과 관계없이 막습니다"},
+    "osv-scanner": {"block_levels": [], "min_security_severity": 7.0, "_이유": "CVSS 7.0 이상만 막습니다(팀 예시)"},
+    "trivy": {"block_levels": [], "min_security_severity": 7.0},
+    "zizmor": {"block_levels": ["error", "warning"]},
+    "codeql": {"block_levels": ["error"]},
+    "hadolint": {"block_levels": ["error"]},
+    "checkov": {"block_levels": ["error"]}
+  },
+  "exit_codes": {
+    "osv": {"error": [127, 128], "meaning": "128은 패키지를 못 찾음, 127은 일반 오류(SC A 3.5)"},
+    "actionlint": {"error": [2, 3], "meaning": "2 옵션 오류, 3 치명적 오류(SC D 4)"},
+    "zizmor": {"error": [1, 2, 3], "meaning": "1 감사 중 오류, 2 인자 오류, 3 입력 없음(SC D 5)"},
+    "schemathesis": {"error": [2], "meaning": "실행 실패. 시험한 operation 0개 포함(DA S12)"},
+    "trufflehog": {"error": [1], "meaning": "치명적 오류(SS 5-2)"},
+    "semgrep": {"error": [2, 3, 4, 5, 7, 8], "meaning": "실행·규칙 오류(SS 1절)"},
+    "zap": {"error": [3], "meaning": "패키지 스캔의 그 밖의 실패(DA Z32)"}
+  }
+}

@@ -1,0 +1,100 @@
+# .gitlab-ci.yml: 08-06 GitLab CI 판 파이프라인입니다. 저장소 루트로 복사해 씁니다.
+# Free 요금제 기준입니다.
+#   - SAST·Secret Detection·Container Scanning은 GitLab 템플릿(Free)을 씁니다. 결과는 보고서 파일로 남습니다.
+#   - Dependency Scanning과 DAST 템플릿은 Ultimate 전용이라 쓰지 않고, 고정한 이미지를 직접 돌립니다(SC D 9).
+# 이미지 다이제스트는 tools.lock과 같은 값을 씁니다(2026-12-15에 채움).
+# 각 도구는 JSON과 함께 SARIF도 남기고, 마지막 gate 잡이 GitHub 판(make gate)과 같은 scripts/gate.py로 판정합니다(08-04, 08-06).
+stages:
+  - build
+  - test
+  - gate
+  - dast
+
+include:
+  - template: Jobs/SAST.gitlab-ci.yml
+  - template: Jobs/Secret-Detection.gitlab-ci.yml
+  - template: Jobs/Container-Scanning.gitlab-ci.yml
+  # Terraform·Kubernetes·Dockerfile 설정 검사(IaC Scanning, KICS 기반). Free 요금제에서 씁니다(05-03, 05-04).
+  - template: Jobs/SAST-IaC.gitlab-ci.yml
+
+variables:
+  APP_IMAGE: "$CI_REGISTRY_IMAGE/shop-api:$CI_COMMIT_SHA"
+  # Container Scanning 템플릿이 검사할 이미지
+  CS_IMAGE: "$APP_IMAGE"
+
+build-image:
+  stage: build
+  image: docker@sha256:7033d6e9290fd5ef08d3844decb87257ec87670a62865d5be57f8fa10bbb3a08 # docker:29.10.2-cli
+  services:
+    - name: docker@sha256:ff6bd2b68a433ad63bb88db1db2087d0e6d1a5a913b3ca42dfe3cb3bd6475881 # docker:29.10.2-dind
+      alias: docker
+  script:
+    - echo "$CI_REGISTRY_PASSWORD" | docker login "$CI_REGISTRY" -u "$CI_REGISTRY_USER" --password-stdin
+    - docker build -t "$APP_IMAGE" shop-api
+    - docker push "$APP_IMAGE"
+
+# Ultimate 전용 Dependency Scanning 대신 OSV-Scanner를 직접 돌립니다.
+osv-scanner:
+  stage: test
+  image:
+    name: ghcr.io/google/osv-scanner@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde # v2.7.1
+    entrypoint: [""]
+  script:
+    # 128은 「패키지 못 찾음」입니다. 취약점(1)과 구별해 실행 오류로 멈춥니다. 1은 gate 잡이 정책으로 판정합니다.
+    - osv-scanner scan source -r --config=exceptions/osv-scanner.toml --format json --output-file osv.json shop-api || code=$?
+    - osv-scanner scan source -r --config=exceptions/osv-scanner.toml --format sarif --output-file osv.sarif shop-api || true
+    - echo "OSV-Scanner 종료 코드 ${code:-0}"
+    - if [ "${code:-0}" = "128" ]; then echo "패키지를 못 찾았습니다(128). 실행 문제입니다"; exit 1; fi
+  artifacts:
+    when: always
+    paths: [osv.json, osv.sarif]
+
+semgrep-ce:
+  stage: test
+  image: semgrep/semgrep@sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 # 1.189.0
+  variables:
+    SEMGREP_SEND_METRICS: "off"
+  script:
+    - semgrep scan --config p/javascript --config rules/semgrep --metrics off --error --json-output=semgrep.json --sarif-output=semgrep.sarif shop-api
+  artifacts:
+    when: always
+    paths: [semgrep.json, semgrep.sarif]
+
+# 앞 잡들의 SARIF를 합쳐 정책(policy/security-gate.json)과 예외(exceptions/exceptions.json)로 판정합니다.
+gate:
+  stage: gate
+  image: python@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 # 3.13-slim(ai/ai.lock의 python 줄과 같은 값)
+  needs:
+    - job: osv-scanner
+      artifacts: true
+    - job: semgrep-ce
+      artifacts: true
+  script:
+    - mkdir -p out
+    - python3 scripts/sarif_merge.py -o out/merged.sarif osv.sarif semgrep.sarif
+    - python3 scripts/gate.py --sarif out/merged.sarif --policy policy/security-gate.json --exceptions exceptions/exceptions.json
+
+# Ultimate 전용 DAST 템플릿 대신 ZAP 기본 스캔을 직접 돌립니다.
+# 앱은 build 단계에서 올린 이미지를 서비스로 띄웁니다. 대상은 잡 안의 서비스뿐입니다.
+zap-baseline:
+  stage: dast
+  image: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c # stable(2.17.1)
+  services:
+    - name: "$APP_IMAGE"
+      alias: shop-api
+  variables:
+    NODE_ENV: production
+    HOST: 0.0.0.0
+    JWT_SECRET: FAKE-ci-only-jwt-key
+  script:
+    - mkdir -p /zap/wrk && cp rules/zap/baseline.tsv /zap/wrk/rules.tsv && cp zap/exclude_hook.py /zap/wrk/
+    # 2(WARN만)는 통과, 1(FAIL)과 3(실행 오류)은 실패로 봅니다(06-05). 훅이 /api/images/fetch를 스캔에서 뺍니다.
+    - zap-baseline.py -t "http://shop-api:8080/search?q=sale" -c rules.tsv --hook=/zap/wrk/exclude_hook.py -r report.html -x report.xml -J report.json || code=$?
+    - cp /zap/wrk/report.* . || true
+    # 시험 입력이 든 원본 대신 가린 사본(*.redacted.*)만 아티팩트로 남깁니다(7절 2항).
+    - python3 scripts/redact.py report.json report.xml report.html
+    - echo "ZAP 종료 코드 ${code:-0}"
+    - test "${code:-0}" = "0" -o "${code:-0}" = "2"
+  artifacts:
+    when: always
+    paths: [report.redacted.html, report.redacted.xml, report.redacted.json]

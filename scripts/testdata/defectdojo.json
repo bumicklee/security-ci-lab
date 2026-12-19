@@ -1,0 +1,49 @@
+{
+  "results": [
+    {
+      "id": 1,
+      "date": "2026-11-01",
+      "mitigated": "2026-11-05T00:00:00Z",
+      "false_p": false,
+      "risk_accepted": false,
+      "severity": "High",
+      "active": false
+    },
+    {
+      "id": 2,
+      "date": "2026-11-02",
+      "mitigated": null,
+      "false_p": true,
+      "risk_accepted": false,
+      "severity": "Medium",
+      "active": true
+    },
+    {
+      "id": 3,
+      "date": "2026-10-20",
+      "mitigated": "2026-11-10T00:00:00Z",
+      "false_p": false,
+      "risk_accepted": true,
+      "severity": "Critical",
+      "active": false
+    },
+    {
+      "id": 4,
+      "date": "2026-11-20",
+      "mitigated": null,
+      "false_p": false,
+      "risk_accepted": false,
+      "severity": "High",
+      "active": true
+    },
+    {
+      "id": 5,
+      "date": "2026-11-03",
+      "mitigated": null,
+      "active": false,
+      "false_p": false,
+      "risk_accepted": true,
+      "severity": "Low"
+    }
+  ]
+}

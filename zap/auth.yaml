@@ -1,0 +1,67 @@
+# auth.yaml: 로그인 뒤 화면까지 보는 인증 스캔 계획입니다(06-07).
+# 인증은 가장 단순한 방법을 씁니다. JWT를 ZAP_AUTH_HEADER_VALUE 환경 변수로 넘기면
+# ZAP이 모든 요청에 Authorization 헤더를 붙입니다(DA Z55~Z58). ZAP 시작 전에 정해야 합니다.
+# 실행: make scan-zap-af PLAN=zap/auth.yaml TOKEN=$(LAB_PASSWORD=… make -s token)
+# 사용자 B로 다시 돌릴 때는 LAB_USER=bob@example.com으로 토큰을 새로 받습니다(5단계).
+# 이 계획은 능동 스캔을 하지 않습니다. 권한 문제(V12)는 경고로 나오지 않을 것으로 예상합니다.
+env:
+  contexts:
+    - name: shop-api-auth
+      urls:
+        # spider는 첫 주소에서 시작합니다. /는 링크 없는 JSON이라 검색 화면에서 시작합니다(P3 실측, Makefile ZAP_START).
+        - ${TARGET}${START}
+        - ${TARGET}
+      includePaths:
+        - ${TARGET}.*
+      excludePaths:
+        - ${TARGET}/api/images/fetch.*
+      authentication:
+        # 헤더는 환경 변수가 붙이므로 수동(manual) 방식으로 둡니다.
+        method: manual
+        verification:
+          # JWT는 요청마다 상태를 보내므로 「요청마다 확인」 전략을 씁니다(DA Z61).
+          # 로그인 표시나 로그아웃 표시 가운데 하나는 꼭 정합니다(DA Z62).
+          # TODO(P2 확인): manual 방식과 verification을 함께 쓸 때의 동작
+          method: request
+          loggedOutRegex: '(login required|invalid token)'
+  vars:
+    TARGET: http://host.docker.internal:8080
+    START: /search?q=sale
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: spider
+    parameters:
+      context: shop-api-auth
+      maxDuration: 1
+
+  - type: requestor
+    # 로그인이 필요한 경로를 직접 한 번 불러 크롤링 범위에 넣습니다.
+    # TODO(P2 확인): requestor 작업의 requests 키 이름
+    requests:
+      - url: ${TARGET}/api/orders/1001
+        method: GET
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/out
+      reportFile: auth-report
+
+  - type: report
+    parameters:
+      template: traditional-xml
+      reportDir: /zap/wrk/out
+      reportFile: auth-report
+
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Low

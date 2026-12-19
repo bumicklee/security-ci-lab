@@ -1,0 +1,45 @@
+V13 수정 패치: CSP, X-Content-Type-Options, X-Frame-Options 같은 보안 헤더를 붙이고 X-Powered-By를 끕니다. CWE-693.
+고친 파일: shop-api/app.js, 새 파일 shop-api/lib/security-headers.js
+확인: 06-04에서 ZAP 기본 스캔을 다시 돌려 헤더 경고가 사라지는지 봅니다.
+적용: LAB 루트에서 make fix V=V13 (git apply fixes/V13.patch). 되돌리기: make unfix V=V13
+
+diff --git a/shop-api/app.js b/shop-api/app.js
+index 17836ab..d36b08b 100644
+--- a/shop-api/app.js
++++ b/shop-api/app.js
+@@ -29,8 +29,9 @@ function createApp(options = {}) {
+ 
+ 
+   // ----- V13 구역: 보안 헤더 -----
+-  // V13: CSP, X-Content-Type-Options 같은 보안 헤더를 하나도 보내지 않습니다.
+-  // X-Powered-By 헤더도 그대로 둡니다(fixes/V13.patch에서 고침).
++  // V13 고침: 보안 헤더를 모든 응답에 붙이고, 프레임워크 이름을 알리는 헤더를 끕니다.
++  app.disable('x-powered-by');
++  app.use(require('./lib/security-headers')(config));
+ 
+ 
+   // ----- V16 구역: CORS -----
+diff --git a/shop-api/lib/security-headers.js b/shop-api/lib/security-headers.js
+new file mode 100644
+index 0000000..fc4fc7c
+--- /dev/null
++++ b/shop-api/lib/security-headers.js
+@@ -0,0 +1,18 @@
++// lib/security-headers.js: 보안 헤더를 붙이는 미들웨어입니다. V13 수정 패치가 더합니다.
++// 06-04에서 ZAP 기본 스캔 경고(10038, 10021, 10020)가 사라지는지 봅니다.
++// 실무에서는 helmet 같은 패키지를 많이 씁니다. 여기서는 헤더 하나하나를 보이려고 직접 적었습니다.
++
++module.exports = function securityHeaders(config) {
++  return (req, res, next) => {
++    res.set('Content-Security-Policy', "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'");
++    res.set('X-Content-Type-Options', 'nosniff');
++    res.set('X-Frame-Options', 'DENY');
++    res.set('Referrer-Policy', 'no-referrer');
++    res.set('Cross-Origin-Opener-Policy', 'same-origin');
++    if (config.env === 'production') {
++      // HTTPS 뒤에서 운영할 때만 의미가 있습니다. HTTP 랩에서는 브라우저가 무시합니다.
++      res.set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
++    }
++    next();
++  };
++};

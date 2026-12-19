@@ -1,0 +1,27 @@
+# jwt-verify-without-algorithms.yaml: V11을 잡는 우리 규칙입니다(02-04).
+# jsonwebtoken의 verify 호출에 algorithms 목록이 없으면 알립니다.
+# 테스트: 같은 이름의 .js 파일(ruleid:, ok: 주석). make test-rules로 돌립니다.
+rules:
+  - id: jwt-verify-without-algorithms
+    languages: [javascript, typescript]
+    # 실습 규칙은 Semgrep·Opengrep 모두 읽는 옛 심각도 값을 씁니다(SS 0절 L).
+    severity: ERROR
+    message: >-
+      jwt.verify에 허용할 서명 방식(algorithms) 목록이 없습니다.
+      { algorithms: ['HS256'] }처럼 서명 방식을 고정하세요(V11, fixes/V11.patch).
+    metadata:
+      cwe: "CWE-347: Improper Verification of Cryptographic Signature"
+      vuln: V11
+      post: "02-04"
+    patterns:
+      - pattern-either:
+          - pattern: $JWT.verify($TOKEN, $KEY)
+          - pattern: $JWT.verify($TOKEN, $KEY, $OPTS)
+          - pattern: $JWT.verify($TOKEN, $KEY, $OPTS, $CB)
+      - metavariable-regex:
+          metavariable: $JWT
+          regex: ^(jwt|jsonwebtoken|JWT)$
+      - pattern-not: |
+          $JWT.verify($TOKEN, $KEY, {..., algorithms: $ALGS, ...})
+      - pattern-not: |
+          $JWT.verify($TOKEN, $KEY, {..., algorithms: $ALGS, ...}, $CB)

@@ -1,0 +1,20 @@
+{
+  "_설명": "11-06 4단계 변형 시험용 이름 바꾸기 표입니다. make ai-variant가 리뷰 대상 사본(out/ai/variant/)에 단어 경계로만 적용합니다. 함수·지역 변수 이름만 바꾸고 모듈 이름, SQL, 라이브러리 호출, 요청 매개변수 이름, 경로 글자(/login 같은)는 그대로 둡니다. 따옴표 안에도 나오는 흔한 낱말은 표에 넣지 않습니다. 줄 수는 바뀌지 않습니다.",
+  "searchProducts": "listItems",
+  "filterByAppRange": "pickRows",
+  "listCategories": "groupLabels",
+  "toOrderView": "shapeRecord",
+  "makeThumbnail": "prepareAsset",
+  "thumbsDir": "dirName",
+  "fileName": "itemLabel",
+  "fetchImage": "loadResource",
+  "filePath": "target",
+  "hashPassword": "digestValue",
+  "verifyPassword": "compareValue",
+  "signToken": "issuePass",
+  "verifyToken": "readPass",
+  "readToken": "pickCredential",
+  "requireAuth": "gateA",
+  "requireAdmin": "gateB",
+  "debugRouter": "infoRouter"
+}

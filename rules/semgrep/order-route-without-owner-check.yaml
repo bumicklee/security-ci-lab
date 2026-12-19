@@ -1,0 +1,32 @@
+# order-route-without-owner-check.yaml: V12(IDOR)를 잡는 우리 규칙입니다(02-04).
+# 경로 매개변수로 레코드를 꺼내는 라우트에서 로그인 사용자(req.user)와 비교하는 코드가 없으면 알립니다.
+# 범용 규칙은 「이 앱에서 주문은 주인만 본다」는 업무 규칙을 모릅니다. 그래서 우리 규칙이 필요합니다.
+rules:
+  - id: order-route-without-owner-check
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      req.params 값으로 레코드를 꺼내지만 req.user와 비교하는 소유권 확인이 없습니다.
+      주인이 아니면 404나 403을 돌려주세요(V12, fixes/V12.patch).
+    metadata:
+      cwe: "CWE-639: Authorization Bypass Through User-Controlled Key"
+      vuln: V12
+      post: "02-04"
+    patterns:
+      - pattern-inside: |
+          $ROUTER.$METHOD($PATH, ..., ($REQ, $RES, ...) => { ... })
+      - metavariable-regex:
+          metavariable: $METHOD
+          regex: ^(get|put|patch|delete)$
+      - pattern-either:
+          - pattern: $DB.prepare($SQL).get(..., $REQ.params.$ID, ...)
+          - pattern: $DB.prepare($SQL).all(..., $REQ.params.$ID, ...)
+      # 쿼리 자체에 로그인 사용자 조건을 넣었으면 괜찮습니다.
+      - pattern-not: $DB.prepare($SQL).$GET(..., $REQ.user.$UID, ...)
+      # 같은 핸들러 안에 req.user를 쓰는 조건문이 있으면 소유권을 확인한 것으로 봅니다.
+      - pattern-not-inside: |
+          ($REQ, $RES, ...) => {
+            ...
+            if (<... $REQ.user ...>) { ... }
+            ...
+          }

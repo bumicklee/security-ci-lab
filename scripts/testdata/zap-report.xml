@@ -1,0 +1,2 @@
+<?xml version="1.0"?>
+<OWASPZAPReport><site name="http://127.0.0.1:8080"><alerts><alertitem><pluginid>10021</pluginid><alert>X-Content-Type-Options Header Missing</alert><instances><instance><uri>http://127.0.0.1:8080/</uri><attack>FAKE-ATTACK-VALUE</attack><evidence>FAKE-EVIDENCE</evidence></instance></instances><otherinfo>curl http://127.0.0.1:8080/</otherinfo></alertitem></alerts></site></OWASPZAPReport>

@@ -1,0 +1,57 @@
+V23: GitHub Actions 워크플로 설정 고치기(CWE-829)
+글: 05-05(GitHub Actions 워크플로 검사) 4단계
+무엇을(.github/workflows/v23-pr-title.yml):
+  ① permissions: {}를 워크플로에 두고, 잡에는 contents: read만 줍니다.
+  ② actions/checkout을 태그 대신 커밋 SHA로 고정하고 persist-credentials: false를 줍니다(SHA는 P2에서 채움).
+  ③ PR 제목을 run: 셸 글자에 바로 넣지 않고 env의 TITLE로 받은 뒤 "$TITLE"로 씁니다.
+왜: 넓은 토큰 권한, 옮겨질 수 있는 태그, 셸에 섞이는 입력은 CI 자체를 공격 표면으로 만듭니다.
+pull_request_target 오용은 이 저장소에 심지 않았습니다(05-05에서 원리만 설명).
+적용: make fix V=V23   되돌리기: make unfix V=V23
+
+diff --git a/.github/workflows/v23-pr-title.yml b/.github/workflows/v23-pr-title.yml
+index f2f01b8..591ef40 100644
+--- a/.github/workflows/v23-pr-title.yml
++++ b/.github/workflows/v23-pr-title.yml
+@@ -1,26 +1,31 @@
+-# v23-pr-title.yml: V23이 든 취약한 모양의 워크플로입니다(05-05). 고친 모양은 fixes/V23.patch입니다.
+-# 문제 셋: ① permissions 선언이 없음 ② 액션을 태그로만 고정 ③ PR 제목을 run: 셸에 바로 넣음.
+-# 검사: make scan-actionlint, make scan-zizmor (actionlint의 potentially untrusted, zizmor의
+-#       excessive-permissions·unpinned-uses·template-injection을 찾습니다)
++# v23-pr-title.yml: V23을 고친 모양의 워크플로입니다(05-05, fixes/V23.patch).
++# 고친 것: ① 권한을 잡 단위 최소 권한으로 ② 액션을 커밋 SHA로 고정 ③ PR 제목을 중간 환경 변수로 넘김.
++# 검사: make scan-actionlint, make scan-zizmor 결과에서 세 경고가 사라지는지 봅니다.
+ # 이 파일은 lab/v23-demo 브랜치로 가는 PR에서만 돕니다. 평소 PR에서는 돌지 않습니다.
+-# pull_request_target 오용은 심지 않았습니다(기획안 V23, 05-05에서 원리만 설명).
+ name: v23-pr-title
+ 
+ on:
+   pull_request:
+     branches: [lab/v23-demo]
+ 
+-# V23 ①: permissions가 없어 저장소 기본 권한을 그대로 받습니다.
++# ① 워크플로 전체 권한은 없음으로 두고, 잡에서 필요한 것만 줍니다.
++permissions: {}
+ 
+ jobs:
+   title-check:
+     runs-on: ubuntu-latest
++    permissions:
++      contents: read
+     steps:
+-      # V23 ②: 태그는 옮겨질 수 있습니다. 커밋 SHA로 고정하지 않았습니다.
+-      - uses: actions/checkout@v7
++      # ② 커밋 SHA로 고정합니다. 실제 SHA는 P2에서 채웁니다.
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
+ 
+-      # V23 ③: 신뢰할 수 없는 입력(PR 제목)을 셸 스크립트 글자 안에 바로 넣습니다.
++      # ③ 식을 셸 글자에 바로 넣지 않고 환경 변수로 받은 뒤 따옴표로 감싸 씁니다.
+       - name: PR 제목 규칙 확인
++        env:
++          TITLE: ${{ github.event.pull_request.title }}
+         run: |
+-          echo "PR 제목: ${{ github.event.pull_request.title }}"
+-          echo "${{ github.event.pull_request.title }}" | grep -Eq '^(feat|fix|chore|docs):' || echo "제목 규칙을 지켜 주세요"
++          printf 'PR 제목: %s\n' "$TITLE"
++          printf '%s\n' "$TITLE" | grep -Eq '^(feat|fix|chore|docs):' || echo "제목 규칙을 지켜 주세요"

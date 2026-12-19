@@ -1,0 +1,7 @@
+# nodecl.yml: permissions 선언이 없는 워크플로 시험용입니다.
+on: push
+jobs:
+  a:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo ok

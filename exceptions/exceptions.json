@@ -1,0 +1,60 @@
+{
+  "_설명": "08-05: 만료를 지원하지 않는 도구(Grype 무시, nosemgrep, .gitleaksignore 등)의 예외를 여기에 근거와 함께 적습니다. scripts/check_exceptions.py와 scripts/gate.py가 읽습니다. 만료일이 지나면 CI가 실패합니다.",
+  "exceptions": [
+    {
+      "id": "EX-001",
+      "tool": "semgrep",
+      "rule": "rules.semgrep.sql-string-concat",
+      "path": "rules/semgrep/sql-string-concat.js",
+      "reason": "규칙 테스트 파일의 ruleid: 예시 줄입니다. 실제 코드가 아닙니다.",
+      "approver": "security-champion@example.com",
+      "created": "2026-12-15",
+      "expires": "2027-06-30",
+      "request": "templates/exception-request.md"
+    },
+    {
+      "id": "EX-002",
+      "tool": "gitleaks",
+      "rule": "daon-api-key",
+      "path": "rules/gitleaks/testdata/fake-daon-keys.txt",
+      "reason": "사내 규칙 테스트용 가짜 키(FAKE-DAON-)입니다.",
+      "approver": "security-champion@example.com",
+      "created": "2026-12-15",
+      "expires": "2027-06-30",
+      "request": "templates/exception-request.md"
+    },
+    {
+      "id": "EX-003",
+      "tool": "gitleaks",
+      "rule": "daon-api-key",
+      "path": "capstone/pr2-fake-key.patch",
+      "reason": "캡스톤 PR2(10-03) 시험 패치 안의 가짜 키(FAKE-DAON-)입니다. 패치를 적용한 브랜치에서는 막혀야 하므로 이 예외는 main의 패치 파일에만 겁니다.",
+      "approver": "security-champion@example.com",
+      "created": "2026-12-15",
+      "expires": "2027-06-30",
+      "request": "templates/exception-request.md"
+    },
+    {
+      "id": "EX-004",
+      "tool": "gitleaks",
+      "rule": "aws-access-token",
+      "path": "fixes/V06.patch",
+      "reason": "V06 수정 패치가 지우는 줄(-)에 남은 FAKE AWS 키 모양 값입니다. 패치 파일은 고친 뒤에도 저장소에 남으므로 이 파일에만 예외를 겁니다.",
+      "approver": "security-champion@example.com",
+      "created": "2026-12-15",
+      "expires": "2027-06-30",
+      "request": "templates/exception-request.md"
+    },
+    {
+      "id": "EX-005",
+      "tool": "gitleaks",
+      "rule": "aws-access-token",
+      "path": "scripts/plant-v07.sh",
+      "reason": "V07 실습 브랜치를 만드는 스크립트 안의 FAKE AWS 키 모양 값입니다(03-02). 실습 브랜치의 .env 커밋은 예외가 아닙니다.",
+      "approver": "security-champion@example.com",
+      "created": "2026-12-15",
+      "expires": "2027-06-30",
+      "request": "templates/exception-request.md"
+    }
+  ]
+}

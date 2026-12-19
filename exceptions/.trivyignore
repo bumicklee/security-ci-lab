@@ -1,0 +1,13 @@
+# .trivyignore: Trivy 예외 목록(08-05). 한 줄에 ID 하나, 끝에 exp:YYYY-MM-DD로 만료일을 붙입니다.
+# make scan-trivy-fs TRIVY_ARGS="--ignorefile /src/exceptions/.trivyignore"로 씁니다.
+# license 스캐너에는 쓸 수 없습니다(SC A 4.7절).
+# 아래는 V09(lodash 4.17.20) 권고 넷입니다(docs/vulnerable-deps.md).
+# Trivy 0.77.0은 이 넷을 CVE ID로 보고합니다(P3 실측, GHSA는 VendorIDs 칸). 그래서 CVE ID 줄을 함께 둡니다.
+GHSA-35jh-r3h4-6jhm exp:2027-03-31
+GHSA-29mw-wpgm-hmr9 exp:2027-03-31
+GHSA-xxjr-mmjv-4gpg exp:2027-03-31
+GHSA-r5fr-rjxr-66jc exp:2027-03-31
+CVE-2021-23337 exp:2027-03-31
+CVE-2020-28500 exp:2027-03-31
+CVE-2025-13465 exp:2027-03-31
+CVE-2026-4800 exp:2027-03-31

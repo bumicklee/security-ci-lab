@@ -1,0 +1,34 @@
+# starter.yml: L01-03에서 처음 여는 빈 워크플로입니다(01-03).
+# 트리거(on), 잡(jobs), 스텝(steps)이 어디인지 표시해 보는 연습용입니다.
+# 로컬 실행: act -W .github/workflows/starter.yml -j hello
+# 외부 액션(uses:)을 쓰지 않아 act가 따로 받을 것이 없습니다.
+name: starter
+
+# 트리거: 언제 도는가
+on:
+  workflow_dispatch:
+  push:
+    branches: [lab/starter]
+
+# 5단계: 여기에 permissions 줄을 넣고 act 결과가 같은지 봅니다(act는 permissions를 무시합니다).
+# permissions:
+#   contents: read
+
+jobs:
+  # 잡: 러너 하나에서 차례로 도는 스텝 묶음
+  hello:
+    runs-on: ubuntu-latest
+    steps:
+      # 스텝: 명령 하나
+      - name: 인사
+        run: echo "hello from starter"
+
+      - name: 종료 코드 실험
+        # 3단계: exit 0을 exit 1로 바꾸면 이 스텝에서 잡이 멈춥니다.
+        # 4단계: 다시 exit 0으로 되돌립니다.
+        run: |
+          echo "이 스텝은 종료 코드로 성공과 실패를 알립니다"
+          exit 0
+
+      - name: 뒤 스텝
+        run: echo "앞 스텝이 0으로 끝나야 여기까지 옵니다"

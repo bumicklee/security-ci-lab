@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  shop-java: 02-06에서 SpotBugs + FindSecBugs를 돌리는 작은 Spring Boot 모듈입니다.
+  shop-api의 V01(SQL 문자열 조립)과 V10(MD5 비밀번호)을 Java로 옮겨 심었습니다.
+  SpotBugs는 컴파일된 바이트코드를 읽으므로 mvn compile이 먼저입니다(make scan-spotbugs).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.0</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>com.example</groupId>
+  <artifactId>shop-java</artifactId>
+  <version>1.0.0</version>
+  <name>shop-java</name>
+  <description>보안 테스트를 CI에 넣기 02-06 실습 모듈. 일부러 취약하게 만들었다.</description>
+
+  <licenses>
+    <license>
+      <name>MIT</name>
+    </license>
+  </licenses>
+
+  <properties>
+    <java.version>21</java.version>
+    <spotbugs-maven-plugin.version>4.10.5.0</spotbugs-maven-plugin.version>
+    <findsecbugs.version>1.14.0</findsecbugs.version>
+  </properties>
+
+  <dependencies>
+    <!-- TODO(P2 확인): Spring Boot 4에서 web 스타터 이름(spring-boot-starter-web 또는 spring-boot-starter-webmvc)을 빌드로 확인합니다. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-jdbc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.h2database</groupId>
+      <artifactId>h2</artifactId>
+      <scope>runtime</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+      <!--
+        SpotBugs + FindSecBugs. failOnError 기본값이 true라 결과가 하나라도 있으면 spotbugs:check가 실패합니다.
+        02-06에서 이 점을 확인합니다. 첫 도입에서 기준을 바꾸려면 failOnError나 threshold를 조정합니다.
+      -->
+      <plugin>
+        <groupId>com.github.spotbugs</groupId>
+        <artifactId>spotbugs-maven-plugin</artifactId>
+        <version>${spotbugs-maven-plugin.version}</version>
+        <configuration>
+          <effort>Max</effort>
+          <threshold>Low</threshold>
+          <xmlOutput>true</xmlOutput>
+          <sarifOutput>true</sarifOutput>
+          <plugins>
+            <plugin>
+              <groupId>com.h3xstream.findsecbugs</groupId>
+              <artifactId>findsecbugs-plugin</artifactId>
+              <version>${findsecbugs.version}</version>
+            </plugin>
+          </plugins>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

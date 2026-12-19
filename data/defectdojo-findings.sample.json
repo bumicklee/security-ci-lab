@@ -1,0 +1,106 @@
+{
+  "_설명": "09-05 실습용 가짜 DefectDojo 결과입니다. findings API 응답 모양을 흉내 냈습니다. 필드 이름은 P2에서 실제 판으로 확인합니다. TODO(P2 확인)",
+  "count": 10,
+  "results": [
+    {
+      "id": 1,
+      "title": "예시 결과 1",
+      "severity": "High",
+      "date": "2026-10-02",
+      "mitigated": "2026-10-09T09:00:00Z",
+      "active": false,
+      "false_p": false,
+      "risk_accepted": false
+    },
+    {
+      "id": 2,
+      "title": "예시 결과 2",
+      "severity": "Medium",
+      "date": "2026-10-05",
+      "mitigated": null,
+      "active": true,
+      "false_p": false,
+      "risk_accepted": true
+    },
+    {
+      "id": 3,
+      "title": "예시 결과 3",
+      "severity": "Critical",
+      "date": "2026-10-20",
+      "mitigated": "2026-11-03T09:00:00Z",
+      "active": false,
+      "false_p": false,
+      "risk_accepted": false
+    },
+    {
+      "id": 4,
+      "title": "예시 결과 4",
+      "severity": "High",
+      "date": "2026-11-01",
+      "mitigated": "2026-11-04T09:00:00Z",
+      "active": false,
+      "false_p": false,
+      "risk_accepted": false
+    },
+    {
+      "id": 5,
+      "title": "예시 결과 5",
+      "severity": "Medium",
+      "date": "2026-11-03",
+      "mitigated": "2026-11-20T09:00:00Z",
+      "active": false,
+      "false_p": false,
+      "risk_accepted": false
+    },
+    {
+      "id": 6,
+      "title": "예시 결과 6",
+      "severity": "Low",
+      "date": "2026-11-07",
+      "mitigated": null,
+      "active": false,
+      "false_p": true,
+      "risk_accepted": false
+    },
+    {
+      "id": 7,
+      "title": "예시 결과 7",
+      "severity": "High",
+      "date": "2026-11-10",
+      "mitigated": "2026-11-12T09:00:00Z",
+      "active": false,
+      "false_p": false,
+      "risk_accepted": false
+    },
+    {
+      "id": 8,
+      "title": "예시 결과 8",
+      "severity": "High",
+      "date": "2026-11-15",
+      "mitigated": null,
+      "active": true,
+      "false_p": false,
+      "risk_accepted": false
+    },
+    {
+      "id": 9,
+      "title": "예시 결과 9",
+      "severity": "Medium",
+      "date": "2026-11-18",
+      "mitigated": null,
+      "active": true,
+      "false_p": false,
+      "risk_accepted": true
+    },
+    {
+      "id": 10,
+      "title": "예시 결과 10",
+      "severity": "Low",
+      "date": "2026-11-25",
+      "mitigated": "2026-11-28T09:00:00Z",
+      "active": false,
+      "false_p": false,
+      "risk_accepted": false
+    }
+  ]
+}

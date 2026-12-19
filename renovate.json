@@ -1,0 +1,24 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "04-07: Renovate 설정 예시입니다. Dependabot과 함께 켜면 PR이 겹치므로 둘 중 하나만 켭니다. extends·schedule·minimumReleaseAge·prHourlyLimit·packageRules·automerge·vulnerabilityAlerts는 SC B 9절에서 확인했습니다. TODO(P2 확인): matchDepTypes·matchUpdateTypes·groupName 키.",
+  "extends": ["config:recommended"],
+  "schedule": ["* 0-4 * * 1"],
+  "minimumReleaseAge": "3 days",
+  "prHourlyLimit": 2,
+  "packageRules": [
+    {
+      "description": "개발용 의존성은 묶어서 한 PR로 받습니다",
+      "matchDepTypes": ["devDependencies"],
+      "groupName": "dev dependencies"
+    },
+    {
+      "description": "운영 의존성의 patch만 자동 병합 후보로 둡니다. 테스트가 통과해야 병합됩니다",
+      "matchDepTypes": ["dependencies"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": false
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true
+  }
+}

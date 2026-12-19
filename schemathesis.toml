@@ -1,0 +1,11 @@
+# schemathesis.toml: Schemathesis 설정 파일입니다(07-02, 07-03).
+# make scan-schemathesis를 저장소 맨 위에서 돌리면 이 파일을 저절로 읽습니다(현재 폴더의 schemathesis.toml).
+#
+# 인증 헤더(07-02): 아래 줄의 #을 지우고 먼저 토큰을 환경 변수로 넣습니다.
+#   export LAB_TOKEN=$(LAB_PASSWORD=… make -s token LAB_USER=alice@example.com)
+# ${VAR}는 환경 변수에서 읽습니다(공식 인증 안내서 기준). 토큰 값을 이 파일에 직접 적지 않습니다.
+# headers = { Authorization = "Bearer ${LAB_TOKEN}" }
+#
+# 사용자 둘(peers)로 object_level_authorization 검사를 켜는 설정은 schemathesis-peers.toml에 따로 두었습니다(07-03).
+# 이 검사는 서로 다른 사용자를 둘 이상 설정했을 때만 돕니다(DA 2절 S16). 실행: make scan-schemathesis-authz
+# 두 설정을 한 파일에 두면 peers 설정이 auth.json을 늘 요구하므로 나눴습니다.

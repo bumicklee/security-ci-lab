@@ -1,0 +1,2 @@
+{"operation": "GET /api/orders/{id}", "check": "server_error", "curl": "curl -X GET http://127.0.0.1:8080/api/orders/1", "body": "x"}
+{"operation": "GET /health", "check": "ok"}

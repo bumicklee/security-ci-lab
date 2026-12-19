@@ -1,0 +1,21 @@
+# error-stack-in-response.yaml: V15(오류 응답에 스택 노출)를 잡는 우리 규칙입니다(02-04, 11-05 비교).
+# 오류 객체의 stack을 응답(json, send, end, write)에 담으면 알립니다. 로그에 남기는 것은 괜찮습니다.
+# 테스트: 같은 이름의 .js 파일(ruleid:, ok: 주석). make test-rules로 돌립니다.
+# 한계: stack을 다른 변수에 옮긴 뒤 응답에 넣으면 놓칩니다. 07-04 테스트가 응답 본문으로 확인합니다.
+rules:
+  - id: error-stack-in-response
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      오류의 스택 트레이스를 응답에 담습니다. 내부 경로와 라이브러리 판이 밖으로 보입니다.
+      자세한 내용은 서버 로그에만 남기고 응답에는 짧은 문구만 주세요(V15, fixes/V15.patch).
+    metadata:
+      cwe: "CWE-209: Generation of Error Message Containing Sensitive Information"
+      vuln: V15
+      post: "02-04"
+    # res.status(500).json(…)처럼 이어 부른 호출도 $RES가 앞부분 전체와 맞습니다.
+    pattern-either:
+      - pattern: $RES.json(<... $ERR.stack ...>)
+      - pattern: $RES.send(<... $ERR.stack ...>)
+      - pattern: $RES.end(<... $ERR.stack ...>)
+      - pattern: $RES.write(<... $ERR.stack ...>)

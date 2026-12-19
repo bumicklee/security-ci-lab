@@ -1,0 +1,39 @@
+V01 수정 패치: 상품 검색 SQL을 자리표시자(?)로 바꿉니다. CWE-89.
+고친 파일: shop-api/routes/products.js, shop-java/src/main/java/com/example/shop/ProductRepository.java(02-06용 Java 모듈)
+확인: 02-02에서 다시 스캔해 경고가 사라지는지, 07-05 test/regression-V01-sql.test.js가 통과하는지 봅니다.
+적용: LAB 루트에서 make fix V=V01 (git apply fixes/V01.patch). 되돌리기: make unfix V=V01
+
+diff --git a/shop-api/routes/products.js b/shop-api/routes/products.js
+index 39a8615..c5e4d51 100644
+--- a/shop-api/routes/products.js
++++ b/shop-api/routes/products.js
+@@ -13,10 +13,9 @@ module.exports = function productsRouter({ db }) {
+   // -------------------------------------------------------------------------
+ 
+   function searchProducts(q) {
+-    // V01: 검색어를 SQL 문자열에 그대로 이어 붙입니다(fixes/V01.patch에서 고침).
+-    const sql =
+-      "SELECT id, name, price, category, min_app_version FROM products WHERE name LIKE '%" + q + "%' ORDER BY id";
+-    return db.prepare(sql).all();
++    // V01 고침: 검색어는 자리표시자(?)로 값만 넘깁니다. SQL 문장과 섞이지 않습니다.
++    const sql = 'SELECT id, name, price, category, min_app_version FROM products WHERE name LIKE ? ORDER BY id';
++    return db.prepare(sql).all('%' + String(q) + '%');
+   }
+ 
+   // -------------------------------------------------------------------------
+diff --git a/shop-java/src/main/java/com/example/shop/ProductRepository.java b/shop-java/src/main/java/com/example/shop/ProductRepository.java
+index 7d17cb8..ed36047 100644
+--- a/shop-java/src/main/java/com/example/shop/ProductRepository.java
++++ b/shop-java/src/main/java/com/example/shop/ProductRepository.java
+@@ -18,8 +18,8 @@ public class ProductRepository {
+     }
+ 
+     public List<Map<String, Object>> search(String q) {
+-        // V01: 검색어를 SQL 문자열에 그대로 이어 붙입니다(fixes/V01.patch에서 고침).
+-        String sql = "SELECT id, name, price FROM products WHERE name LIKE '%" + q + "%' ORDER BY id";
+-        return jdbc.queryForList(sql);
++        // V01 고침: 자리표시자(?)로 검색어를 값으로만 넘깁니다.
++        String sql = "SELECT id, name, price FROM products WHERE name LIKE ? ORDER BY id";
++        return jdbc.queryForList(sql, "%" + q + "%");
+     }
+ }

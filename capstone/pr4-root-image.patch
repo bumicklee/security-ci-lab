@@ -1,0 +1,28 @@
+캡스톤 PR4(10-03): 실행 이미지를 node:latest로 바꾸고 USER를 지움(V19와 같은 종류, CWE-250)
+기준: make fix-all을 마친 Dockerfile(V19 고친 모양, 다이제스트 고정)입니다. 고치기 전 상태에는 적용되지 않습니다.
+기대: 이미지·설정 검사 단계(ci/security.yml의 image-config 잡: make scan-hadolint, make scan-trivy-config, make check-pins)에서 멈춥니다.
+적용: make capstone-pr PR=4
+
+diff --git a/shop-api/Dockerfile b/shop-api/Dockerfile
+index 41378a3..00cf813 100644
+--- a/shop-api/Dockerfile
++++ b/shop-api/Dockerfile
+@@ -13,13 +13,13 @@ RUN npm install -g npm@12.2.3 && npm ci --omit=dev
+ COPY . .
+ 
+ # 실행 단계: 셸과 패키지 관리자가 없는 이미지입니다.
+-FROM gcr.io/distroless/nodejs24-debian13:nonroot@sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe
++# 캡스톤 PR4: 디버깅이 편하다며 셸이 있는 latest 이미지로 바꾸고 USER 줄을 지웠습니다(V19와 같은 종류).
++FROM node:latest
+ WORKDIR /app
+ ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080
+ # nonroot 사용자의 UID는 65532입니다(이미지 설정에서 확인, 2026-12-15).
+-COPY --from=build --chown=nonroot:nonroot /app /app
+-USER nonroot
++COPY --from=build /app /app
+ EXPOSE 8080
+ # distroless 엔트리포인트가 이미 node이므로 스크립트 경로만 줍니다.
+-HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD ["/nodejs/bin/node", "healthcheck.js"]
+-CMD ["server.js"]
++HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD ["node", "healthcheck.js"]
++CMD ["node", "server.js"]

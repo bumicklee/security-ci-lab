@@ -1,0 +1,23 @@
+{
+  "_설명": "08-08 4단계: 실습 저장소의 잡이 받을 것으로 예상하는 OIDC 토큰 값입니다. should_allow는 우리가 바라는 결과입니다. scripts/check_trust_policy.py가 정책과 대조합니다.",
+  "samples": [
+    {
+      "name": "production 환경을 쓰는 배포 잡(새 형식)",
+      "sub": "repo:example-owner@1234567/security-ci-lab@7654321:environment:production",
+      "aud": "sts.amazonaws.com",
+      "should_allow": true
+    },
+    {
+      "name": "PR 잡(새 형식). 배포 역할을 받으면 안 됩니다",
+      "sub": "repo:example-owner@1234567/security-ci-lab@7654321:pull_request",
+      "aud": "sts.amazonaws.com",
+      "should_allow": false
+    },
+    {
+      "name": "staging 환경 잡(새 형식). production 역할을 받으면 안 됩니다",
+      "sub": "repo:example-owner@1234567/security-ci-lab@7654321:environment:staging",
+      "aud": "sts.amazonaws.com",
+      "should_allow": false
+    }
+  ]
+}

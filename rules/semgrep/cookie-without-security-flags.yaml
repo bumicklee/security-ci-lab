@@ -1,0 +1,30 @@
+# cookie-without-security-flags.yaml: V14(쿠키 속성 누락)를 잡는 우리 규칙입니다(02-04, 11-05 비교).
+# Express의 res.cookie 호출에 httpOnly: true, sameSite, secure 가운데 하나라도 없으면 알립니다.
+# 테스트: 같은 이름의 .js 파일(ruleid:, ok: 주석). make test-rules로 돌립니다.
+# 한계: 옵션을 변수로 넘기면(res.cookie(n, v, opts)) 내용을 모르므로 알리지 않습니다. 07-04 테스트가 응답 헤더로 확인합니다.
+rules:
+  - id: cookie-without-security-flags
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      쿠키에 httpOnly: true, sameSite, secure 옵션이 모두 있지 않습니다.
+      세션 쿠키는 세 속성을 함께 주세요. secure는 운영 설정에서 켭니다(V14, fixes/V14.patch).
+    metadata:
+      cwe: "CWE-1004: Sensitive Cookie Without 'HttpOnly' Flag"
+      vuln: V14
+      post: "02-04"
+    # 옵션 객체의 키 순서와 관계없이 보려고 키마다 따로 확인합니다.
+    pattern-either:
+      - pattern: $RES.cookie($NAME, $VALUE)
+      - patterns:
+          - pattern: $RES.cookie($NAME, $VALUE, {...})
+          - pattern-not: |
+              $RES.cookie($NAME, $VALUE, {..., httpOnly: true, ...})
+      - patterns:
+          - pattern: $RES.cookie($NAME, $VALUE, {...})
+          - pattern-not: |
+              $RES.cookie($NAME, $VALUE, {..., sameSite: $SAMESITE, ...})
+      - patterns:
+          - pattern: $RES.cookie($NAME, $VALUE, {...})
+          - pattern-not: |
+              $RES.cookie($NAME, $VALUE, {..., secure: $SECURE, ...})

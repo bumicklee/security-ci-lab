@@ -1,0 +1,39 @@
+# ssrf-taint.yaml: 02-11에서 V04용으로 쓴 taint 규칙입니다.
+# source는 요청 본문, sink는 fetch의 첫 인자입니다.
+# V04는 routes/images.js(source)에서 lib/fetch-image.js(sink)로 파일을 넘습니다.
+# Semgrep CE는 이 흐름을 놓칩니다. Opengrep은 --enable-interfile이고 규칙에 options.interfile이 있을 때만 파일을 넘습니다(P3 실측).
+# 규칙 테스트(.js)는 같은 함수 안 흐름이라 CE도 잡습니다. 차이는 make scan-opengrep 결과로 봅니다.
+rules:
+  - id: ssrf-taint
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      요청 값이 검사 없이 외부 요청 주소로 들어갑니다. 내부 주소 요청을 막지 못합니다(V04, fixes/V04.patch).
+    metadata:
+      cwe: "CWE-918: Server-Side Request Forgery (SSRF)"
+      vuln: V04
+      post: "02-11"
+    pattern-sources:
+      - pattern: $REQ.body
+      - pattern: $REQ.query
+    pattern-sinks:
+      - patterns:
+          - pattern-inside: fetch($URL, ...)
+          - focus-metavariable: $URL
+      # $HTTP를 http·https 모듈 이름으로 좁힙니다. 좁히지 않으면 better-sqlite3의 stmt.get(값)도 sink로 잡습니다(P3 실측 오탐).
+      - patterns:
+          - pattern-either:
+              - pattern-inside: $HTTP.get($URL, ...)
+              - pattern-inside: $HTTP.request($URL, ...)
+          - metavariable-regex:
+              metavariable: $HTTP
+              regex: ^(http|https)$
+          - focus-metavariable: $URL
+    pattern-sanitizers:
+      # 우리 앱의 허용 주소 검사 함수입니다. fixes/V04.patch가 lib/fetch-image.js에 더합니다.
+      - pattern: assertPublicHttpUrl(...)
+    # Opengrep --enable-interfile은 이 옵션을 켠 규칙만 파일을 넘어 추적합니다(P3 실측, opengrep 2.1.0 도움말).
+    # Semgrep CE는 이 옵션을 읽기만 하고 파일을 넘지 않습니다.
+    options:
+      interfile: true

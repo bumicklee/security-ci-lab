@@ -1,0 +1,25 @@
+{
+  "_설명": "04-05 오프라인 실습용 예시 파일입니다. 모양은 CISA KEV JSON과 같습니다. 아래 항목은 형식을 보여 주려고 만든 가짜 번호(CVE-0000-0001)이며 실제 KEV 목록이 아닙니다. 실제 목록은 --online(make enrich ARGS=--online)으로 받습니다. 필드는 2026-12-15에 받은 실제 피드의 항목 필드 12개(cveID부터 cwes까지)를 모두 두었습니다. forensicTriage의 자료형과 허용 값은 아직 확인하지 못해 null로 두었습니다. TODO(P2 확인)",
+  "title": "예시 KEV 목록",
+  "catalogVersion": "example",
+  "dateReleased": "2026-12-15T00:00:00Z",
+  "count": 1,
+  "vulnerabilities": [
+    {
+      "cveID": "CVE-0000-0001",
+      "vendorProject": "example",
+      "product": "example",
+      "vulnerabilityName": "형식 예시",
+      "dateAdded": "2026-12-01",
+      "shortDescription": "형식 예시입니다.",
+      "requiredAction": "-",
+      "dueDate": "2026-12-22",
+      "knownRansomwareCampaignUse": "Unknown",
+      "forensicTriage": null,
+      "notes": "형식 예시입니다. 실제 피드에서는 참고 주소가 들어갑니다.",
+      "cwes": [
+        "CWE-20"
+      ]
+    }
+  ]
+}

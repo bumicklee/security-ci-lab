@@ -1,0 +1,7 @@
+# schemathesis-peers.toml: 사용자 둘로 object_level_authorization 검사를 돌리는 설정입니다(07-03).
+# make scan-schemathesis-authz가 --config-file로 줍니다. 토큰을 담은 auth.json은 그 대상이 out/ 아래에 만들고 끝나면 지웁니다.
+# 키 이름은 공식 「객체 수준 권한」 안내서 기준입니다([auth.wfc] path, peers, 2026-12-15 확인).
+# auth.json(Web Fuzzing Commons 문서)은 ${VAR}를 풀지 않으므로 토큰을 파일에 직접 적습니다. 그래서 out/에만 둡니다.
+[auth.wfc]
+path = "out/schemathesis-authz/auth.json"
+peers = ["alice", "bob"]

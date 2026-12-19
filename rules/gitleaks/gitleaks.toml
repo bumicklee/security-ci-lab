@@ -1,0 +1,30 @@
+# gitleaks.toml: 사내 키 형식을 잡는 Gitleaks 사용자 규칙입니다(03-04).
+# 가상 회사 「다온」의 API 키 형식을 예로 듭니다: FAKE-DAON-live_ 또는 FAKE-DAON-test_ 뒤에 영문·숫자 32자.
+# 실제 회사 형식이라면 접두어가 고정된 부분(여기서는 DAON-live_)을 정규식의 닻으로 씁니다.
+# 사용: make scan-gitleaks GITLEAKS_CUSTOM=1  (내부적으로 -c rules/gitleaks/gitleaks.toml)
+# 키 이름(extend, useDefault, rules, id, regex, keywords, allowlists)은 SS 5-1절 기준입니다.
+
+title = "security-ci-lab 사내 규칙"
+
+# 기본 규칙에 우리 규칙을 덧붙입니다. path와 함께 쓰지 않습니다.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "daon-api-key"
+description = "다온 사내 API 키(FAKE-DAON-live_/test_ + 32자)"
+# Go 정규식(RE2)입니다. lookahead는 쓸 수 없습니다.
+regex = '''\bFAKE-DAON-(?:live|test)_[0-9A-Za-z]{32}\b'''
+# 키워드가 들어 있는 줄만 정규식을 돌려 속도를 높입니다(소문자로 비교).
+keywords = ["fake-daon-"]
+tags = ["internal", "api-key"]
+
+# 규칙별 예외: 문서 속 자리표시 값은 넘어갑니다(v8.21.0부터 [[rules.allowlists]]).
+[[rules.allowlists]]
+description = "문서에 쓰는 자리표시 값"
+regexes = ['''FAKE-DAON-(?:live|test)_X{32}''']
+
+# 랩 실행 결과(out/)와 의존성 폴더는 검사하지 않습니다. 앞서 돌린 도구 결과 속 키 조각을 다시 잡기 때문입니다(P3 실측).
+[[allowlists]]
+description = "랩 실행 결과와 의존성 폴더"
+paths = ['''(^|/)out/''', '''(^|/)out-extra/''', '''(^|/)node_modules/''']

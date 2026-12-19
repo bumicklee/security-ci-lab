@@ -1,0 +1,4 @@
+# shop-api/.gitignore: 앱이 만드는 로컬 파일입니다.
+# SQLite DB와 썸네일은 data/ 아래에 생깁니다. make reset이 지웁니다.
+data/
+coverage/

@@ -1,0 +1,418 @@
+# openapi.yaml: shop-api가 「이렇게 동작해야 한다」를 적은 명세입니다.
+# 06-09(ZAP API 스캔)과 07-02(Schemathesis)가 이 파일을 읽습니다.
+# 코드가 명세와 다르게 동작하는 곳(V24)을 도구가 찾도록 의도한 동작만 적었습니다.
+# 디버그 경로(V18)는 명세에 없습니다. 원래 운영에 있으면 안 되는 경로이기 때문입니다.
+openapi: 3.0.3
+info:
+  title: shop-api
+  version: 1.0.0
+  description: 보안 테스트를 CI에 넣기 시리즈의 실습 앱입니다. 127.0.0.1에서만 엽니다.
+  license:
+    name: MIT
+servers:
+  - url: http://127.0.0.1:8080
+tags:
+  - name: auth
+  - name: products
+  - name: orders
+  - name: files
+  - name: admin
+
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: 헬스 체크
+      responses:
+        "200":
+          description: 정상
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: string
+                    enum: [ok]
+
+  /api/auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: 회원 가입
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "201":
+          description: 가입 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, email]
+                additionalProperties: false
+                properties:
+                  id:
+                    type: integer
+                  email:
+                    type: string
+                    format: email
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: 이미 가입한 이메일
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: 로그인. 본문의 token과 session 쿠키를 함께 줍니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Credentials"
+      responses:
+        "200":
+          description: 로그인 성공
+          headers:
+            Set-Cookie:
+              description: session 쿠키. HttpOnly, SameSite, 운영에서는 Secure가 붙어야 합니다.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token]
+                additionalProperties: false
+                properties:
+                  token:
+                    type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          description: 로그인 실패가 너무 많음
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/products:
+    get:
+      operationId: listProducts
+      tags: [products]
+      summary: 상품 목록과 검색
+      parameters:
+        - name: q
+          in: query
+          required: false
+          description: 상품 이름에 들어 있는 글자. 따옴표 같은 기호도 글자 그대로 찾습니다.
+          schema:
+            type: string
+            maxLength: 100
+        - name: appRange
+          in: query
+          required: false
+          description: 앱 판 범위(semver). 예 ">=1.0.0 <2.0.0"
+          schema:
+            type: string
+            maxLength: 64
+      responses:
+        "200":
+          description: 상품 목록
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, categories]
+                additionalProperties: false
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Product"
+                  categories:
+                    type: array
+                    items:
+                      type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /search:
+    get:
+      operationId: searchPage
+      tags: [products]
+      summary: 검색 결과 HTML 화면
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            maxLength: 100
+      responses:
+        "200":
+          description: HTML 화면
+          content:
+            text/html:
+              schema:
+                type: string
+
+  /api/receipts/{file}:
+    get:
+      operationId: getReceipt
+      tags: [files]
+      summary: 영수증 파일 내려받기
+      parameters:
+        - name: file
+          in: path
+          required: true
+          description: receipt-주문번호.txt 모양의 파일 이름
+          schema:
+            type: string
+            pattern: "^receipt-[0-9]+\\.txt$"
+      responses:
+        "200":
+          description: 영수증 내용
+          content:
+            text/plain:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/images/fetch:
+    post:
+      operationId: fetchImage
+      tags: [products]
+      summary: 상품 이미지 URL을 확인합니다. 공개 http(s) 주소만 받습니다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url]
+              additionalProperties: false
+              properties:
+                url:
+                  type: string
+                  format: uri
+                  maxLength: 2048
+      responses:
+        "200":
+          description: 확인 결과
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, contentType, size]
+                additionalProperties: false
+                properties:
+                  status:
+                    type: integer
+                  contentType:
+                    type: string
+                  size:
+                    type: integer
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "502":
+          description: 원격 이미지를 가져오지 못함
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/admin/products:
+    post:
+      operationId: createProduct
+      tags: [admin]
+      summary: 관리자 상품 등록
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, price]
+              additionalProperties: false
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                price:
+                  type: integer
+                  minimum: 0
+                category:
+                  type: string
+                  maxLength: 30
+                thumbnail:
+                  type: string
+                  description: 영문 소문자, 숫자, 하이픈과 .png·.svg 확장자
+                  pattern: "^[a-z0-9-]{1,40}\\.(png|svg)$"
+      responses:
+        "201":
+          description: 등록 완료
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, thumbCreated]
+                additionalProperties: false
+                properties:
+                  id:
+                    type: integer
+                  thumbCreated:
+                    type: boolean
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/orders/{id}:
+    get:
+      operationId: getOrder
+      tags: [orders]
+      summary: 주문 조회. 본인 주문만 보입니다. 관리자는 모든 주문을 봅니다.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: 주문
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          description: 주문이 없거나 본인 주문이 아님. 둘을 구별하지 않습니다.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  responses:
+    BadRequest:
+      description: 요청 형식이 잘못됨
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: 로그인 필요 또는 자격 증명이 틀림
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: 권한 없음
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: 없음
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      additionalProperties: false
+      properties:
+        error:
+          type: string
+
+    Credentials:
+      type: object
+      required: [email, password]
+      additionalProperties: false
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 8
+          maxLength: 128
+
+    Product:
+      type: object
+      required: [id, name, price, category, min_app_version]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        price:
+          type: integer
+        category:
+          type: string
+        min_app_version:
+          type: string
+
+    Order:
+      type: object
+      required: [id, userId, total, items, receiptFile, createdAt]
+      additionalProperties: false
+      properties:
+        id:
+          type: integer
+        userId:
+          type: integer
+        total:
+          type: integer
+        items:
+          type: array
+          items:
+            type: integer
+        receiptFile:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time

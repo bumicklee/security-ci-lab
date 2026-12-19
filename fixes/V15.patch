@@ -1,0 +1,27 @@
+V15 수정 패치: 오류의 자세한 내용은 서버 로그에만 남기고, 응답에는 짧은 문구만 줍니다. CWE-209, ASVS 16.5.1.
+고친 파일: shop-api/app.js
+확인: 07-04 test/V15-error.test.js가 통과하는지 봅니다.
+적용: LAB 루트에서 make fix V=V15 (git apply fixes/V15.patch). 되돌리기: make unfix V=V15
+
+diff --git a/shop-api/app.js b/shop-api/app.js
+index 17836ab..11c9ac9 100644
+--- a/shop-api/app.js
++++ b/shop-api/app.js
+@@ -65,10 +65,15 @@ function createApp(options = {}) {
+ 
+ 
+   // ----- V15 구역: 오류 처리 -----
+-  // V15: 오류 메시지와 스택 트레이스를 응답 본문에 그대로 담습니다(fixes/V15.patch에서 고침).
++  // V15 고침: 자세한 오류는 서버 로그에만 남깁니다. 응답에는 스택 트레이스를 넣지 않습니다.
++  // 4xx 가운데 밖에 보여도 되는 문구(expose)만 그대로 주고, 나머지는 정해진 문구로 바꿉니다.
+   // eslint-disable-next-line no-unused-vars
+   app.use((err, req, res, next) => {
+-    res.status(err.status || err.statusCode || 500).json({ error: err.message, stack: err.stack });
++    const status = err.status || err.statusCode || 500;
++    if (status >= 500) console.error(err);
++    let message = 'internal error';
++    if (status < 500) message = err.expose ? err.message : 'bad request';
++    res.status(status).json({ error: message });
+   });
+ 
+   return app;

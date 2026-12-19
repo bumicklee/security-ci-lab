@@ -1,0 +1,40 @@
+V25 수정 패치: 모델(LLM)이 만든 요약을 HTML에 넣기 전에 이스케이프합니다. CWE-79, OWASP LLM Top 10 2025 LLM05(2026판 LLM10) Improper Output Handling.
+고친 파일: shop-api/routes/summary.js(11-09 랩 전용 경로, LAB_AI=1일 때만 켜짐)
+확인: 11-09에서 make ai-test-v25(가짜 모델로 결정적 확인)와 make ai-promptfoo를 다시 돌립니다.
+V25는 V01~V24 점수판 밖입니다. make fix-all은 이 패치를 적용하지 않습니다. make fix V=V25로 따로 적용합니다.
+적용: LAB 루트에서 make fix V=V25 (git apply fixes/V25.patch). 되돌리기: make unfix V=V25
+
+diff --git a/shop-api/routes/summary.js b/shop-api/routes/summary.js
+index 010335e..c63e8c6 100644
+--- a/shop-api/routes/summary.js
++++ b/shop-api/routes/summary.js
+@@ -6,6 +6,16 @@ const { createLlmClient } = require('../lib/llm-client');
+ 
+ const MAX_INPUT_CHARS = 2000;
+ 
++// V25 고침: HTML에 넣기 전에 다섯 글자(& < > " ')를 엔티티로 바꿉니다.
++function escapeHtml(text) {
++  return String(text)
++    .replace(/&/g, '&amp;')
++    .replace(/</g, '&lt;')
++    .replace(/>/g, '&gt;')
++    .replace(/"/g, '&quot;')
++    .replace(/'/g, '&#39;');
++}
++
+ module.exports = function summaryRouter({ llm }) {
+   const router = express.Router();
+   const client = llm || createLlmClient();
+@@ -26,9 +36,9 @@ module.exports = function summaryRouter({ llm }) {
+       return next(err);
+     }
+ 
+-    // V25: 모델 출력을 이스케이프 없이 HTML에 넣습니다(fixes/V25.patch에서 고침).
+-    // 모델 출력도 신뢰할 수 없는 입력입니다(OWASP LLM Top 10 2025 LLM05, 2026판 LLM10 Improper Output Handling).
+-    const html = '<section class="ai-summary"><p>' + summary + '</p></section>';
++    // V25 고침: 모델 출력도 사용자 입력처럼 다룹니다. 이스케이프한 뒤에만 HTML에 넣습니다.
++    // 이스케이프는 모델이 무엇을 답하든 같은 결과를 냅니다. 그래서 결정적 테스트(test/V25-summary-output.test.js)로 확인할 수 있습니다.
++    const html = '<section class="ai-summary"><p>' + escapeHtml(summary) + '</p></section>';
+ 
+     return res.type('html').send(html);
+   });

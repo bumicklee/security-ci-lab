@@ -1,0 +1,113 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://example.com/security-ci-lab/vex/shop-api-2026-12-15",
+  "author": "security-ci-lab contributors",
+  "timestamp": "2026-12-15T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {
+        "name": "GHSA-35jh-r3h4-6jhm",
+        "aliases": [
+          "CVE-2021-23337"
+        ]
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/shop-api@1.0.0",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "shop-api는 lodash에서 _.uniq만 부릅니다(routes/products.js의 listCategories). 취약 함수(_.template)는 부르지 않습니다. 확인 방법: grep -rn \"_\\.\" shop-api/routes shop-api/lib"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-29mw-wpgm-hmr9",
+        "aliases": [
+          "CVE-2020-28500"
+        ]
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/shop-api@1.0.0",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "shop-api는 lodash에서 _.uniq만 부릅니다(routes/products.js의 listCategories). 취약 함수(_.toNumber, _.trim, _.trimEnd)는 부르지 않습니다. 확인 방법: grep -rn \"_\\.\" shop-api/routes shop-api/lib"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-xxjr-mmjv-4gpg",
+        "aliases": [
+          "CVE-2025-13465"
+        ]
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/shop-api@1.0.0",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "shop-api는 lodash에서 _.uniq만 부릅니다(routes/products.js의 listCategories). 취약 함수(_.unset, _.omit, _.pullAt)는 부르지 않습니다. 확인 방법: grep -rn \"_\\.\" shop-api/routes shop-api/lib"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-r5fr-rjxr-66jc",
+        "aliases": [
+          "CVE-2026-4800"
+        ]
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/shop-api@1.0.0",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/lodash@4.17.20"
+            }
+          ]
+        }
+      ],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "shop-api는 lodash에서 _.uniq만 부릅니다(routes/products.js의 listCategories). 취약 함수(_.template)는 부르지 않습니다. 확인 방법: grep -rn \"_\\.\" shop-api/routes shop-api/lib"
+    },
+    {
+      "vulnerability": {
+        "name": "GHSA-c2qf-rxjj-qqgw",
+        "aliases": [
+          "CVE-2022-25883"
+        ]
+      },
+      "products": [
+        {
+          "@id": "pkg:npm/shop-api@1.0.0",
+          "subcomponents": [
+            {
+              "@id": "pkg:npm/semver@7.5.1"
+            }
+          ]
+        }
+      ],
+      "status": "affected",
+      "action_statement": "V08: GET /api/products의 appRange가 semver.satisfies로 들어갑니다. fixes/V08.patch로 7.8.6으로 올립니다."
+    }
+  ]
+}

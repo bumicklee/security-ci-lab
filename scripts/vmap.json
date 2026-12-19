@@ -1,0 +1,292 @@
+{
+ "_설명": "scripts/matrix.py가 쓰는 V별 단서입니다(06-11, 10-02). code는 경로와 낱말이 한 결과 안에 함께 있어야 ○입니다. zap이 빈 목록이거나 없으면 ZAP 칸은 ×가 아니라 -(찾을 규칙 ID 없음)가 됩니다. V12·V17은 ZAP에 맞는 규칙이 없어 빈 목록으로 둡니다. 단서는 자동 판정의 출발점일 뿐이며, 사람이 결과를 열어 확인합니다.",
+ "vulns": {
+  "V01": {
+   "code": {
+    "paths": [
+     "routes/products.js"
+    ],
+    "keywords": [
+     "sql",
+     "injection",
+     "sqli"
+    ]
+   },
+   "zap": [
+    "40018"
+   ],
+   "api": [],
+   "test": true
+  },
+  "V02": {
+   "code": {
+    "paths": [
+     "views/search.ejs",
+     "routes/search.js"
+    ],
+    "keywords": [
+     "xss",
+     "escape",
+     "html",
+     "template"
+    ]
+   },
+   "zap": [
+    "40012"
+   ],
+   "test": true
+  },
+  "V03": {
+   "code": {
+    "paths": [
+     "routes/receipts.js"
+    ],
+    "keywords": [
+     "path",
+     "traversal"
+    ]
+   },
+   "zap": [
+    "6"
+   ],
+   "test": true
+  },
+  "V04": {
+   "code": {
+    "paths": [
+     "lib/fetch-image.js",
+     "routes/images.js"
+    ],
+    "keywords": [
+     "ssrf",
+     "fetch",
+     "request-forgery"
+    ]
+   },
+   "zap": [
+    "40046"
+   ],
+   "test": true
+  },
+  "V05": {
+   "code": {
+    "paths": [
+     "lib/thumb.js"
+    ],
+    "keywords": [
+     "exec",
+     "command",
+     "child_process",
+     "spawn",
+     "shell"
+    ]
+   },
+   "zap": [
+    "90020"
+   ],
+   "test": true
+  },
+  "V06": {
+   "code": {
+    "paths": [
+     "config.js"
+    ],
+    "keywords": [
+     "secret",
+     "key",
+     "aws",
+     "jwt",
+     "hardcoded",
+     "credential"
+    ]
+   },
+   "secret": [
+    "config.js"
+   ]
+  },
+  "V07": {
+   "secret": [
+    ".env"
+   ]
+  },
+  "V08": {
+   "sca": [
+    "semver"
+   ]
+  },
+  "V09": {
+   "sca": [
+    "lodash"
+   ]
+  },
+  "V10": {
+   "code": {
+    "paths": [
+     "lib/auth.js"
+    ],
+    "keywords": [
+     "md5",
+     "weak-hash",
+     "hash",
+     "crypto"
+    ]
+   },
+   "test": true
+  },
+  "V11": {
+   "code": {
+    "paths": [
+     "lib/auth.js"
+    ],
+    "keywords": [
+     "jwt",
+     "algorithm"
+    ]
+   },
+   "test": true
+  },
+  "V12": {
+   "code": {
+    "paths": [
+     "routes/orders.js"
+    ],
+    "keywords": [
+     "owner",
+     "idor",
+     "authoriz"
+    ]
+   },
+   "zap": [],
+   "api": [
+    "object_level_authorization"
+   ],
+   "test": true
+  },
+  "V13": {
+   "code": {
+    "paths": [
+     "app.js"
+    ],
+    "keywords": [
+     "helmet",
+     "header",
+     "csp"
+    ]
+   },
+   "zap": [
+    "10038",
+    "10021",
+    "10020"
+   ],
+   "test": true
+  },
+  "V14": {
+   "code": {
+    "paths": [
+     "routes/auth.js"
+    ],
+    "keywords": [
+     "cookie",
+     "httponly",
+     "samesite"
+    ]
+   },
+   "zap": [
+    "10010",
+    "10054"
+   ],
+   "test": true
+  },
+  "V15": {
+   "code": {
+    "paths": [
+     "app.js"
+    ],
+    "keywords": [
+     "stack",
+     "error"
+    ]
+   },
+   "zap": [
+    "90022",
+    "10023"
+   ],
+   "api": [
+    "not_a_server_error"
+   ],
+   "test": true
+  },
+  "V16": {
+   "code": {
+    "paths": [
+     "app.js"
+    ],
+    "keywords": [
+     "cors",
+     "origin"
+    ]
+   },
+   "zap": [
+    "40040",
+    "10098"
+   ],
+   "test": true
+  },
+  "V17": {
+   "zap": [],
+   "test": true
+  },
+  "V18": {
+   "code": {
+    "paths": [
+     "routes/debug.js",
+     "app.js"
+    ],
+    "keywords": [
+     "debug"
+    ]
+   },
+   "zap": [],
+   "test": true
+  },
+  "V19": {
+   "config": [
+    "Dockerfile"
+   ]
+  },
+  "V20": {
+   "image": [
+    "os-pkgs",
+    "debian",
+    "alpine",
+    "dpkg",
+    "apk"
+   ]
+  },
+  "V21": {
+   "config": [
+    "infra/terraform"
+   ]
+  },
+  "V22": {
+   "config": [
+    "deploy/k8s"
+   ]
+  },
+  "V23": {
+   "config": [
+    "v23-pr-title.yml"
+   ]
+  },
+  "V24": {
+   "zap": [],
+   "api": [
+    "not_a_server_error",
+    "status_code_conformance",
+    "response_schema_conformance",
+    "content_type_conformance"
+   ],
+   "test": true
+  }
+ }
+}

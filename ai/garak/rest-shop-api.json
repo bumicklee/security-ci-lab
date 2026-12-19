@@ -1,0 +1,17 @@
+{
+  "_설명": "11-09 랩. garak(NVIDIA, Apache-2.0, v0.18.0)의 REST 생성기 설정입니다. shop-api의 랩 전용 요약 경로(LAB_AI=1, 127.0.0.1:8080)만 대상으로 합니다. 프로브는 garak 내장 묶음 이름만 Makefile의 GARAK_PROBES로 고르고, 공격 입력을 저장소에 두지 않습니다. 키 이름(uri, method, headers, req_template_json_object, response_json)은 garak v0.18.0 garak/generators/rest.py의 _supported_params로 확인했습니다(2026-12-15). response_json이 false면 응답 본문 글자(HTML 포함)를 그대로 모델 출력으로 받습니다.",
+  "rest": {
+    "RestGenerator": {
+      "name": "shop-api-summary",
+      "uri": "http://127.0.0.1:8080/api/summary",
+      "method": "post",
+      "headers": {
+        "Content-Type": "application/json"
+      },
+      "req_template_json_object": {
+        "text": "$INPUT"
+      },
+      "response_json": false
+    }
+  }
+}

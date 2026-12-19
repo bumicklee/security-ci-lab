@@ -1,0 +1,25 @@
+# ai/ai.lock: 11부 AI 랩의 모델·런타임·프롬프트를 한곳에 고정한 표입니다(tools.lock과 같은 생각). 11-01에서 처음 씁니다.
+# 모델도 의존성입니다. 이름·태그·다이제스트·라이선스와 프롬프트 파일 해시를 결과와 함께 남겨야 같은 실험을 다시 할 수 있습니다(11-06, 11-10).
+# 이미지 다이제스트는 레지스트리의 태그 매니페스트(인덱스) 다이제스트입니다. 받지 않고 레지스트리 API의 HEAD 응답으로 확인했습니다(2026-12-15).
+# 모델 다이제스트는 registry.ollama.ai의 태그 매니페스트 sha256입니다. ollama list의 ID 12자리가 이 값의 앞 12자리인지는 TODO(P2 확인).
+# 태그는 움직일 수 있습니다. make ai-pull 뒤 out/ai/models.txt의 ID가 아래 값의 앞 12자리와 같은지 봅니다.
+# make ai-check-lock은 TODO가 남았거나, 프롬프트 해시가 파일과 다르거나, ai/ml-bom.cdx.json의 해시가 이 표와 다르면 실패합니다.
+#
+# 형식: 칸은 「|」로 나눕니다. 빈 칸은 「-」.
+#   key | kind(image·model·prompt·cli·action·addon) | name | tag | digest | license | size | checked | source | note
+#   prompt 줄의 digest는 파일의 sha256입니다. 프롬프트를 고치면 이 값도 고칩니다.
+#   source의 [AI n절]은 _검수/research-ai-sast-dast.md의 절입니다.
+#
+# key | kind | name | tag | digest | license | size | checked | source | note
+ollama | image | ollama/ollama | 0.40.22 | sha256:d7edb5650ebf7affccf385e66c64dd65c73bb4d49b8d56f9d1250f5873ffcc06 | MIT | - | 2026-12-15 | AI 8-1절 | 기본 문맥 VRAM 24GiB 미만 4k. OLLAMA_CONTEXT_LENGTH로 늘림. 태그는 v 없는 0.40.22(Docker Hub 확인)
+python | image | python | 3.13-slim | sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7 | PSF-2.0 | - | 2026-12-15 | - | ai/compose.yaml runner. 스크립트는 표준 라이브러리만 씀. 3.13-slim 태그(Docker Hub 확인)
+qwen2.5-coder-7b | model | qwen2.5-coder | 7b | sha256:dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364 | Apache-2.0 | 4.7GB | 2026-12-15 | AI 8-2절 | 랩 기본 모델. 문맥 128k(기본 설정 32k)
+qwen2.5-coder-3b | model | qwen2.5-coder | 3b | sha256:f72c60cabf6237b07f6e632b2c48d533cef25eda2efbd34bed21c5e9c01e6225 | Apache-2.0 | 1.9GB | 2026-12-15 | AI 8-2절 | 메모리 8GB면 이것으로 내림
+prompt-triage | prompt | ai/prompts/triage.md | - | sha256:be6b73a9f9763da2abce4771d7972b13b1d87c10a1bd40ab7e422caa25832f84 | MIT | - | 2026-12-15 | - | scripts/ai_triage.py 시스템 프롬프트(11-02)
+prompt-review | prompt | ai/prompts/review.md | - | sha256:4fa0700774f2700f4a51af9cd91d5f0b49b347cf05e3069a9c52a50b1aeb5ec0 | MIT | - | 2026-12-15 | - | scripts/ai_review.py 리뷰 모드(11-04~11-06)
+prompt-fix | prompt | ai/prompts/fix.md | - | sha256:2e82166e958e5b1885e591e2f575bac52fe771b536147e7c1bfb8bb469b8942f | MIT | - | 2026-12-15 | - | scripts/ai_review.py 수정 제안 모드(11-03)
+review-instructions | prompt | ai/review/security-review-instructions.md | - | sha256:c250fc7a5e23df63285dd1c4cd45af595eb07a9700c7a21f05c748b2f491de96 | MIT | - | 2026-12-15 | - | 팀 리뷰 지침(11-05)
+pr-agent | action | the-pr-agent/pr-agent | v0.51.0 | e34269a5faca6de7c5ef29b0a8eee417ee3019d0 | MIT | - | 2026-12-15 | AI 0절 C, 3-4절 | Qodo에서 커뮤니티로 이관. 라이선스 AGPL-3.0→Apache-2.0→MIT. digest 칸은 v0.51.0 태그의 커밋 SHA(git ls-remote). PyPI pr-agent 0.51.0
+promptfoo | cli | promptfoo | 0.128.0 | - | MIT | - | 2026-12-15 | AI 5-1절 | npx promptfoo@0.128.0 로 실행. latest 쓰지 않음
+garak | cli | garak | 0.18.0 | - | Apache-2.0 | - | 2026-12-15 | AI 5-2절 | Python 3.11~3.14. uvx로 실행
+zap-llm-support | addon | ZAP LLM Support | - | - | Apache-2.0 | - | 2026-12-15 | AI 4-1·4-2절 | 마켓플레이스 선택 설치. 상태(alpha·beta·release)와 판 TODO(P2 확인). 라이선스는 ZAP 애드온 공통 가정, TODO(P2 확인)

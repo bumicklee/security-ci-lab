@@ -1,0 +1,68 @@
+# tools.lock: 랩에서 쓰는 도구 이미지와 판을 한곳에 고정한 표입니다.
+# 01-08에서 처음 열어 보고, 05-07·08-07에서 고정 원칙을 다시 봅니다.
+# 다이제스트는 P2·P3(2026-12-15)에 이미지를 받아 docker pull이 보여 준 매니페스트 목록(멀티 아키텍처) 다이제스트로 채웠습니다.
+# `make check-pins`는 TODO가 하나라도 남아 있으면 실패합니다.
+#
+# 형식: 칸은 「|」로 나눕니다. 빈 칸은 「-」로 씁니다.
+#   key: Makefile이 부르는 이름
+#   kind: image(컨테이너 이미지) | cli(로컬 설치) | action(GitHub 액션 참조용)
+#   image: 이미지 이름(레지스트리 포함). cli·action은 설치 이름이나 액션 경로
+#   tag: 판 태그. 태그는 읽기용이고, 실제로는 다이제스트로 받습니다
+#   digest: sha256:… 다이제스트(이미지만)
+#   license, checked(확인 날짜), source(근거 조사 파일 절), note(주의)
+#
+# Trivy는 v0.77.0만 씁니다. 침해된 판(v0.69.4, Docker Hub 0.69.5·0.69.6)은 적지 않습니다.
+# 태그 표기(앞에 v가 붙는지)를 확인하지 못한 줄은 note에 TODO(P2 확인)를 남겼습니다.
+#
+# key | kind | image | tag | digest | license | checked | source | note
+semgrep | image | semgrep/semgrep | 1.189.0 | sha256:2408c330d17e5454690bb878ecbe48161ca20dca131c763128f0dc4b01e27d40 | LGPL-2.1(엔진) | 2026-12-15 | SS 1절 | 레지스트리 규칙은 --config p/…로 불러 쓰기만 합니다
+opengrep | cli | opengrep | v2.1.0 | - | LGPL-2.1 | 2026-12-15 | SS 2절 | 공식 이미지 확인 못 함. 릴리스 바이너리를 Cosign 서명으로 확인해 설치. TODO(P2 확인)
+codeql | cli | codeql | 2.27.7 | - | GitHub CodeQL Terms | 2026-12-15 | SS 3절 | OSI 라이선스 공개 저장소에서만 씁니다
+node | image | node | 24 | sha256:2eff7bfe375e165896a9398f15ec98647a1882909c9fb31fca16dd3e1dfe3624 | MIT | 2026-12-15 | SC A 1절 | 24 태그 = Node v24.24.0, 내장 npm 11.21.3(npm 12 없음). 랩은 npx npm@12.2.3로 lockfile 생성(P3 실측)
+eslint-plugin-security | cli | eslint-plugin-security | 4.2.1 | - | Apache-2.0 | 2026-12-15 | SS 4-4절 | npm devDependency. --max-warnings 0 필요
+bandit | image | ghcr.io/pycqa/bandit/bandit | latest | sha256:aa842134352f256ccbf7718bf12262af09b12c0f3cef0999eea66d0f58bff42b | Apache-2.0 | 2026-12-15 | SS 4-2절 | 판 태그 없음(latest만 있음). latest가 bandit 1.9.4임을 실행으로 확인하고 다이제스트로 고정(P3 실측)
+gosec | image | ghcr.io/securego/gosec | 2.30.0 | sha256:7bcf1edbab3e80d8006a28d53e7031a9c9775be8eec30679e4adc1f51d272121 | Apache-2.0 | 2026-12-15 | SS 4-3절 | Docker Hub 이미지는 2.24.6에서 멈춤. 태그는 v 없이 2.30.0(P3 실측)
+maven | image | maven | 3-eclipse-temurin-21 | sha256:cb4a3b073836d89b4d9d5589abac7d3d4bf1fc68fb748a8aae5c5b31ae877f9c | Apache-2.0 | 2026-12-15 | SS 4-1절 | SpotBugs 4.10.5 + FindSecBugs 1.14.0을 pom.xml로 받습니다. 태그 3-eclipse-temurin-21 실재(P3 실측)
+gitleaks | image | zricethezav/gitleaks | v8.30.1 | sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f | MIT | 2026-12-15 | SS 5-1절 | 기능 동결(보안 패치만)
+betterleaks | image | ghcr.io/betterleaks/betterleaks | v1.10.1 | sha256:f345c1ac502abc51ec334c3d815ad18a79fb1509555fc4496b2cb88e760681b3 | MIT | 2026-12-15 | SS 5-6절 | v2는 RC. v1.10.1 태그 실재(P3 실측)
+trufflehog | image | trufflesecurity/trufflehog | 3.100.1 | sha256:9c7a8325d43a4af2960d3f21d61a08981d8a1bf0542e007efa2e47097e386452 | AGPL-3.0 | 2026-12-15 | SS 5-2절 | 늘 --no-verification
+detect-secrets | cli | detect-secrets | 1.5.0 | - | Apache-2.0 | 2026-12-15 | SS 5-3절 | uvx로 실행
+pre-commit | cli | pre-commit | 4.7.0 | - | MIT | 2026-12-15 | SS 5-4절 | 각자 pre-commit install
+pip-audit | cli | pip-audit | 2.10.1 | - | Apache-2.0 | 2026-12-15 | SC A 2절 | uvx로 실행
+osv-scanner | image | ghcr.io/google/osv-scanner | v2.7.1 | sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde | Apache-2.0 | 2026-12-15 | SC A 3절 | 128은 패키지 못 찾음. 태그는 v 붙음(v2.7.1, P3 실측)
+trivy | image | aquasec/trivy | 0.77.0 | sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 | Apache-2.0 | 2026-12-15 | SC A 4절, E 5절 | 2026-03 침해. 다이제스트 필수
+grype | image | anchore/grype | v0.122.1 | sha256:661583704a253c0448ed63998b5ea2cd9d5a76ee71eedc4aed439b8ce3e93a1c | Apache-2.0 | 2026-12-15 | SC A 5절 | --fail-on 종료 코드 2
+syft | image | anchore/syft | v1.57.2 | sha256:e97e20b6e6d1699c60296b66ab337941724f9bd06ac279d893eda89601fc4b2a | Apache-2.0 | 2026-12-15 | SC A 5절 | anchore/syft 이미지 실재, 태그 v1.57.2(P3 실측)
+hadolint | image | hadolint/hadolint | v2.16.1 | sha256:e34c5043282e5d76212d5aff8e0cf002fb9348d6ccf19bd487b4a4675a16ff6d | GPL-3.0 | 2026-12-15 | SC C 1절 | v2.16.1 태그 실재(P3 실측). 명령은 이미지 안 hadolint
+checkov | image | bridgecrew/checkov | 3.4.15 | sha256:acd111fb24e3d81856817aa2fbd113f39f0d40fcc895fb7670e5421731a053bc | Apache-2.0 | 2026-12-15 | SC C 3절 | --soft-fail 쓰지 않음
+kube-linter | image | stackrox/kube-linter | v0.8.3 | sha256:f2bfce7879206d32f69ab6572c376f916643f54ca291ac38cf7d01ef591ff3f9 | Apache-2.0 | 2026-12-15 | SC C 4절 | 태그 v0.8.3 실재, 엔트리포인트 kube-linter(P3 실측)
+actionlint | image | rhysd/actionlint | 1.7.12 | sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 | MIT | 2026-12-15 | SC D 4절 | 0·1·2·3 종료 코드
+zizmor | image | ghcr.io/zizmorcore/zizmor | 1.33.1 | sha256:ecd3ffe6158de1322e05a044ed43749bee12b1dccb7e1a7859bc6ac4b2a1c516 | MIT | 2026-12-15 | SC D 5절 | SARIF면 종료 코드 0. 태그는 v 없이 1.33.1, 엔트리포인트 zizmor(P3 실측)
+cosign | image | ghcr.io/sigstore/cosign/cosign | v3.1.6 | sha256:7d08ec40d6f6fd9ced81a498c367ee6d4dd90d73218f58a791f78661bdbef769 | Apache-2.0 | 2026-12-15 | SC C 9절 | v3.1.6 태그 실재(P3 실측)
+registry | image | registry | 3 | sha256:478f5cb50b0be69cec368703677c25cfc92f69b47dc35ad0d79f797f461f00d2 | Apache-2.0 | 2026-12-15 | - | 05-06·05-07 로컬 레지스트리(127.0.0.1:5000). 태그 3 실재(P3 실측)
+node-build | image | node | 24-trixie-slim | sha256:dba4ec110a0d6a2f5c030319586a231e634325e344b80577e25f9cbf303aa6f7 | MIT | 2026-12-15 | SC C 8절 | V19 고친 Dockerfile의 빌드 단계. Node 24.24.0, 내장 npm 11이라 Dockerfile에서 npm 12.2.3을 먼저 깝니다
+distroless-nodejs24 | image | gcr.io/distroless/nodejs24-debian13 | nonroot | sha256:5fdb66b60fd1637afb585b529db7d4a3c58df77d6deecae93e6fb918844497fe | Apache-2.0 | 2026-12-15 | SC C 8절 | V19 고친 Dockerfile의 실행 단계. 사용자 65532, 엔트리포인트 /nodejs/bin/node(이미지 설정으로 확인)
+socat | image | alpine/socat | 1.8.0.3 | sha256:beb4a68d9e4fe6b0f21ea774a0fde6c31f580dde6368939ed70100c5385b015e | GPL-2.0 | 2026-12-15 | - | DAST 격리(shop-api/compose.isolated.yaml)의 127.0.0.1 중계. 앱은 바깥 통신이 없는 내부 네트워크에 둡니다
+zap | image | ghcr.io/zaproxy/zaproxy | stable | sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c | Apache-2.0 | 2026-12-15 | DA 1-1절 | stable = ZAP 2.17.1(이미지 안 zap-2.17.1.jar로 확인). stable 태그는 다이제스트로만 받습니다
+schemathesis | cli | schemathesis | 4.36.1 | - | MIT | 2026-12-15 | DA 2절 | uvx로 실행, Python 3.11 이상
+act | cli | act | v0.2.99 | - | MIT | 2026-12-15 | SC D 8절 | permissions·environment·OIDC 미지원
+actions/checkout | action | actions/checkout | v7.0.1 | - | MIT | 2026-12-15 | SC D | 3d3c42e5aac5ba805825da76410c181273ba90b1
+github/codeql-action | action | github/codeql-action | v4.39.7 | - | MIT | 2026-12-15 | SS 3·6절 | upload-sarif
+zaproxy/action-af | action | zaproxy/action-af | v0.3.0 | - | 확인 필요 | 2026-12-15 | DA 1-8절 | 
+zaproxy/action-baseline | action | zaproxy/action-baseline | v0.15.0 | - | 확인 필요 | 2026-12-15 | DA 1-8절 | 기본값: 이슈 쓰기 true, 실패 false
+trivy-action | action | aquasecurity/trivy-action | v0.36.0 | - | Apache-2.0 | 2026-12-15 | SC A 4.10절 | 05-07 비교용. exit-code 기본 0
+cosign-installer | action | sigstore/cosign-installer | v4.1.4 | - | Apache-2.0 | 2026-12-15 | SC C 9절 | 
+actions/attest | action | actions/attest | v4.2.2 | - | 확인 필요 | 2026-12-15 | SC C 11절 | 비공개 저장소는 Enterprise Cloud
+configure-aws-credentials | action | aws-actions/configure-aws-credentials | v6.3.2 | - | MIT | 2026-12-15 | SC D 2절 | 08-08 설명용. 실제 AWS는 쓰지 않습니다
+guarddog | cli | guarddog | 3.2.0 | - | Apache-2.0 | 2026-12-15 | AI 9절 9-6 | 12-01. uvx로 실행. 공식 이미지 ghcr.io/datadog/guarddog:3.2.0(@sha256:3dbc783f65f508b95222101cb2cd84d1d5f3e3675e42d6f1329bb9b8a99c8998, latest와 같음)도 있음. v3.2.0 태그는 다른 다이제스트라 쓰지 않습니다
+jazzer.js | cli | @jazzer.js/core | 4.0.0 | - | Apache-2.0 | 2026-12-15 | AI 9절 9-2 | 12-03. shop-api devDependency. 2023-12 중단 공지 뒤 2026-04 재개
+stryker | cli | @stryker-mutator/core | 10.1.1 | - | Apache-2.0 | 2026-12-15 | AI 9절 9-4 | 12-04. shop-api devDependency. jest-runner 판은 TODO(P2 확인)
+# 아래 액션 줄의 note 칸은 그 태그가 가리키는 커밋 SHA입니다(git ls-remote, 2026-12-15). 워크플로에는 이 SHA를 적습니다.
+actions/upload-artifact | action | actions/upload-artifact | v7.0.2 | - | MIT | 2026-12-15 | SC D | cf430e030ddbb5b0abf93d22962f4752f3646cd9
+actions/download-artifact | action | actions/download-artifact | v8.0.2 | - | MIT | 2026-12-15 | SC D | 9000827ccba6bdab643e8b6fd33ac0654aef8333
+actions/setup-node | action | actions/setup-node | v7.2.0 | - | MIT | 2026-12-15 | SC D | 8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+hadolint-action | action | hadolint/hadolint-action | v3.5.0 | - | MIT | 2026-12-15 | SC C 1절 | 06be81baf89a55ffd0e24b8f04a4185738dd3387. 랩은 make scan-hadolint를 쓰고 이 액션은 비교용
+anchore/scan-action | action | anchore/scan-action | v7.4.3 | - | Apache-2.0 | 2026-12-15 | SC A 5절 | 11983a512817154c80a9db660c1a184be7513ed6. 05-02 비교용
+renovate-action | action | renovatebot/github-action | v48.0.3 | - | 확인 필요 | 2026-12-15 | - | cd01a7e29b5091242878d716318b19d554f7ee30. 04-07 자체 실행 비교용(앱 설치 방식이면 필요 없음)
+setup-uv | action | astral-sh/setup-uv | v10.4.2 | - | MIT | 2026-12-15 | DA 2절 | 36300bab3f61b84e19f32b6bd26b7897f3c7e951. 07-02 Schemathesis CI 조각용
+scorecard-action | action | ossf/scorecard-action | v2.6.0 | - | Apache-2.0 | 2026-12-15 | SC D 6절 | 23f22cd43608bae7a1f1fa2603d7314dee9538a5(주석 태그를 커밋까지 풀어 씀). .github/workflows/scorecard.yml

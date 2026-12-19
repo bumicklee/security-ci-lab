@@ -1,0 +1,41 @@
+{
+  "_설명": "04-05 오프라인 실습용 예시 값입니다. 실제 EPSS 점수가 아닙니다. 모양은 FIRST EPSS API 응답(https://api.first.org/data/v1/epss)과 같게 두었고, API처럼 숫자를 문자열로 적었습니다. 실제 값은 make enrich ARGS=--online 또는 P2에서 받은 날짜의 파일로 바꿉니다. TODO(P2 확인)",
+  "status": "OK",
+  "status-code": 200,
+  "version": "1.0",
+  "total": 5,
+  "offset": 0,
+  "limit": 100,
+  "data": [
+    {
+      "cve": "CVE-2022-25883",
+      "epss": "0.00412",
+      "percentile": "0.61",
+      "date": "2026-12-15"
+    },
+    {
+      "cve": "CVE-2021-23337",
+      "epss": "0.15500",
+      "percentile": "0.95",
+      "date": "2026-12-15"
+    },
+    {
+      "cve": "CVE-2020-28500",
+      "epss": "0.00310",
+      "percentile": "0.55",
+      "date": "2026-12-15"
+    },
+    {
+      "cve": "CVE-2025-13465",
+      "epss": "0.00080",
+      "percentile": "0.30",
+      "date": "2026-12-15"
+    },
+    {
+      "cve": "CVE-2026-4800",
+      "epss": "0.00120",
+      "percentile": "0.40",
+      "date": "2026-12-15"
+    }
+  ]
+}

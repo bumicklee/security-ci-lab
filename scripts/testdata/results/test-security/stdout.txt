@@ -1,0 +1,3 @@
+PASS test/regression-V01-sql.test.js
+FAIL test/V12-idor.test.js
+  V12 CWE-639 ASVS 8.2.2 주문 조회 권한

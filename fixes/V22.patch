@@ -1,0 +1,90 @@
+V22: Kubernetes 매니페스트 권한 줄이기(CWE-250)
+글: 05-04(Kubernetes 매니페스트 검사) 4·5단계
+무엇을:
+  namespace.yaml: Pod Security Admission 라벨로 restricted를 강제(enforce)하고 경고(warn)합니다.
+  deployment.yaml: privileged를 끄고, root 대신 일반 사용자로 돌리고, 권한 상승과 capability를 막고,
+                   seccomp RuntimeDefault와 CPU·메모리 requests·limits를 둡니다.
+                   이미지는 latest 태그 대신 다이제스트로 적습니다(05-06에서 실제 값으로 바꿈. 그 전 자리표시는 sha256:SET-IN-05-06).
+                   readOnlyRootFilesystem은 PSS 요건이 아니므로 kube-linter 무시 주석에 이유와 날짜를 남겼습니다.
+왜: 특권 컨테이너와 root 실행은 컨테이너가 침해됐을 때 노드까지 번지는 길을 엽니다.
+적용: make fix V=V22   되돌리기: make unfix V=V22
+
+diff --git a/deploy/k8s/deployment.yaml b/deploy/k8s/deployment.yaml
+index 289a8c1..413f3f7 100644
+--- a/deploy/k8s/deployment.yaml
++++ b/deploy/k8s/deployment.yaml
+@@ -1,5 +1,5 @@
+ # deployment.yaml: shop-api Deployment입니다(05-04).
+-# V22: privileged, root 실행, 자원 제한 없음(fixes/V22.patch에서 고침).
++# V22 고침: 일반 사용자 실행, privileged 제거, 자원 제한(fixes/V22.patch).
+ # 검사: make scan-trivy-config, make scan-checkov, make scan-kube-linter
+ apiVersion: apps/v1
+ kind: Deployment
+@@ -8,6 +8,10 @@ metadata:
+   namespace: shop
+   labels:
+     app: shop-api
++  annotations:
++    # 무시 주석은 이유와 다시 볼 날짜를 함께 적습니다(05-04 5단계).
++    # PSS Restricted는 readOnlyRootFilesystem을 요구하지 않습니다. kube-linter 권장 사항입니다.
++    ignore-check.kube-linter.io/no-read-only-root-fs: "SQLite DB 파일을 컨테이너 안에 씁니다. 볼륨 분리 뒤 2027-03-31에 다시 봅니다"
+ spec:
+   replicas: 1
+   selector:
+@@ -18,18 +22,32 @@ spec:
+       labels:
+         app: shop-api
+     spec:
++      securityContext:
++        runAsNonRoot: true
++        seccompProfile:
++          type: RuntimeDefault
+       containers:
+         - name: shop-api
+-          # 배포는 로컬 레지스트리의 이미지를 씁니다(05-06). 태그만 적은 참조입니다.
+-          image: 127.0.0.1:5000/shop-api:latest
++          # 05-06에서 로컬 레지스트리에 올린 이미지의 다이제스트로 바꿉니다. 그 전까지는 자리표시입니다.
++          # check_pins.py는 이 자기 이미지 자리표시(SET-IN-05-06)만 「배포 때 채움」으로 넘깁니다.
++          image: 127.0.0.1:5000/shop-api@sha256:SET-IN-05-06
+           ports:
+             - containerPort: 8080
+           env:
+             - name: NODE_ENV
+               value: production
+-          # V22 ①: 특권 컨테이너
+-          # V22 ②: root(UID 0)로 실행
++          # distroless nonroot 사용자 UID입니다(65532, 이미지 설정에서 확인, 2026-12-15).
+           securityContext:
+-            privileged: true
+-            runAsUser: 0
+-          # V22 ③: requests·limits가 없습니다.
++            privileged: false
++            runAsNonRoot: true
++            runAsUser: 65532
++            allowPrivilegeEscalation: false
++            capabilities:
++              drop: ["ALL"]
++          resources:
++            requests:
++              cpu: 100m
++              memory: 128Mi
++            limits:
++              cpu: 500m
++              memory: 256Mi
+diff --git a/deploy/k8s/namespace.yaml b/deploy/k8s/namespace.yaml
+index 5630a93..fb91213 100644
+--- a/deploy/k8s/namespace.yaml
++++ b/deploy/k8s/namespace.yaml
+@@ -1,7 +1,11 @@
+ # namespace.yaml: shop-api를 올릴 네임스페이스입니다(05-04).
+ # 검사 전용 매니페스트입니다. 실제 클러스터에 적용하지 않아도 랩을 할 수 있습니다.
+-# V22: Pod Security Admission 라벨이 없어 어떤 Pod 설정도 막지 않습니다(fixes/V22.patch에서 고침).
++# V22 고침: Pod Security Admission 라벨로 Restricted 기준을 강제합니다(fixes/V22.patch).
++# enforce는 어기는 Pod를 거부하고, warn은 사용자에게 경고합니다(SC C 6절).
+ apiVersion: v1
+ kind: Namespace
+ metadata:
+   name: shop
++  labels:
++    pod-security.kubernetes.io/enforce: restricted
++    pod-security.kubernetes.io/warn: restricted

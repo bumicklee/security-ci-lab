@@ -1,0 +1,17 @@
+# compose.isolated.yaml: DAST·Schemathesis용 덮어쓰기 파일입니다(06-06, 06-09, 07-02). make up-isolated가 씁니다.
+# shop-api를 바깥으로 나갈 수 없는 internal 네트워크에 두고, socat 중계 컨테이너만 127.0.0.1:8080을 엽니다.
+# 스캐너가 V04(/api/images/fetch) 경로를 건드려도 앱이 바깥 주소로 요청하지 못합니다(P3 실측: EAI_AGAIN으로 막힘).
+# 중계 이미지는 tools.lock의 socat 줄(다이제스트)을 SOCAT_IMAGE로 받습니다. 직접 쓸 때도 make up-isolated를 씁니다.
+services:
+  shop-api:
+    ports: !reset []
+    networks: [noegress]
+  edge:
+    image: ${SOCAT_IMAGE:?make up-isolated로 실행하세요}
+    command: tcp-listen:8080,fork,reuseaddr tcp-connect:shop-api:8080
+    ports: ["127.0.0.1:8080:8080"]
+    networks: [default, noegress]
+    depends_on: [shop-api]
+networks:
+  noegress:
+    internal: true

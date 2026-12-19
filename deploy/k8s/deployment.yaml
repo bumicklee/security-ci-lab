@@ -1,0 +1,35 @@
+# deployment.yaml: shop-api Deployment입니다(05-04).
+# V22: privileged, root 실행, 자원 제한 없음(fixes/V22.patch에서 고침).
+# 검사: make scan-trivy-config, make scan-checkov, make scan-kube-linter
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shop-api
+  namespace: shop
+  labels:
+    app: shop-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: shop-api
+  template:
+    metadata:
+      labels:
+        app: shop-api
+    spec:
+      containers:
+        - name: shop-api
+          # 배포는 로컬 레지스트리의 이미지를 씁니다(05-06). 태그만 적은 참조입니다.
+          image: 127.0.0.1:5000/shop-api:latest
+          ports:
+            - containerPort: 8080
+          env:
+            - name: NODE_ENV
+              value: production
+          # V22 ①: 특권 컨테이너
+          # V22 ②: root(UID 0)로 실행
+          securityContext:
+            privileged: true
+            runAsUser: 0
+          # V22 ③: requests·limits가 없습니다.

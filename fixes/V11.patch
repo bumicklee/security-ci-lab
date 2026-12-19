@@ -1,0 +1,20 @@
+V11 수정 패치: jwt.verify에 허용 서명 방식(HS256)을 고정합니다. CWE-347.
+고친 파일: shop-api/lib/auth.js
+확인: 02-04에서 우리 Semgrep 규칙이 더는 이 줄을 잡지 않는지 봅니다.
+적용: LAB 루트에서 make fix V=V11 (git apply fixes/V11.patch). 되돌리기: make unfix V=V11
+
+diff --git a/shop-api/lib/auth.js b/shop-api/lib/auth.js
+index e322df2..51720da 100644
+--- a/shop-api/lib/auth.js
++++ b/shop-api/lib/auth.js
+@@ -35,8 +35,8 @@ function signToken(user, config) {
+ // ---------------------------------------------------------------------------
+ 
+ function verifyToken(token, config) {
+-  // V11: 허용할 서명 방식(algorithms)을 고정하지 않았습니다(fixes/V11.patch에서 고침).
+-  return jwt.verify(token, config.jwtSecret);
++  // V11 고침: 발급할 때 쓴 HS256만 받습니다.
++  return jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
+ }
+ 
+ // ---------------------------------------------------------------------------

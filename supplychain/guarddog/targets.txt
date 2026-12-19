@@ -1,0 +1,11 @@
+# supplychain/guarddog/targets.txt: 12-01 랩에서 GuardDog로 살펴볼 npm 패키지 목록입니다(이름@판, 한 줄에 하나).
+# shop-api/package.json의 직접 의존성과 같게 둡니다. 의존성을 바꾸면 이 목록도 바꿉니다.
+# make scan-guarddog가 줄마다 guarddog npm scan을 부릅니다. 결과는 out/guarddog/ 아래에 남습니다.
+express@5.3.0
+cors@2.8.6
+cookie-parser@1.4.7
+ejs@3.1.10
+jsonwebtoken@9.0.3
+better-sqlite3@12.10.0
+semver@7.5.1
+lodash@4.17.20

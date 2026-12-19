@@ -1,0 +1,29 @@
+# sql-taint.yaml: 02-03 6단계에서 패턴 규칙을 taint 규칙으로 바꾼 것입니다(V01).
+# source는 Express 요청 값, sink는 SQL을 받는 prepare의 첫 인자입니다.
+# Semgrep CE의 taint는 함수 안만 추적합니다(SS 0절 F). 그래서 같은 함수 안의 흐름만 잡습니다.
+# shop-api의 V01은 source(라우트 핸들러의 req.query.q)와 sink(searchProducts의 prepare)가 다른 함수에 있습니다.
+# 그래서 CE는 이 규칙으로 V01을 놓치고, V01은 패턴 규칙 sql-string-concat이 잡습니다.
+# P3 실측: CE ×, Opengrep --taint-intrafile ○(products.js:19), Opengrep --enable-interfile ×.
+# 규칙은 고치지 않고 이 한계를 테스트 파일의 todoruleid: 줄로 남겼습니다(02-03 5-2, 02-11).
+rules:
+  - id: sql-taint
+    mode: taint
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: >-
+      요청 값이 SQL 문자열로 흘러 prepare에 들어갑니다(V01, fixes/V01.patch).
+    metadata:
+      cwe: "CWE-89: Improper Neutralization of Special Elements used in an SQL Command"
+      vuln: V01
+      post: "02-03"
+    pattern-sources:
+      - pattern: $REQ.query
+      - pattern: $REQ.body
+      - pattern: $REQ.params
+    pattern-sinks:
+      - patterns:
+          - pattern-inside: $DB.prepare($SINK)
+          - focus-metavariable: $SINK
+    pattern-sanitizers:
+      - pattern: Number($X)
+      - pattern: parseInt($X, ...)

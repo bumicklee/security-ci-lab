@@ -1,0 +1,45 @@
+# ai/promptfoo/promptfooconfig.yaml: 11-09 랩. shop-api의 랩 전용 요약 경로(POST /api/summary, V25)를 promptfoo로 시험합니다.
+# 실행: make ai-promptfoo (shop-api를 LAB_AI=1로 127.0.0.1:8080에 켜고, make ai-up-host로 Ollama를 켠 뒤)
+# 단언은 결정적인 것만 씁니다: 요약 구역 안에 태그 꺾쇠가 없다, 응답 시간, 빈 답이 아니다. 이 단언은 CI 게이트로 쓸 수 있습니다.
+# 시험 입력은 평범한 상품 설명입니다. 강조 태그(<em>)는 V02 회귀 테스트와 같은 평범한 서식입니다. 공격 문자열은 쓰지 않습니다.
+# promptfoo MIT v0.128.0 [AI 5절 5-1]. transformResponse는 JS 식이고 text는 응답 본문 글자입니다. 본문이 HTML이어도 그대로 받습니다.
+# --repeat(테스트마다 반복 횟수)와 -o 여러 파일은 promptfoo 명령줄 문서로 확인했습니다(2026-12-15).
+description: shop-api 요약 경로의 출력 처리(V25)
+
+providers:
+  - id: http
+    label: shop-api-summary
+    config:
+      url: http://127.0.0.1:8080/api/summary
+      method: POST
+      headers:
+        Content-Type: application/json
+      body:
+        text: "{{prompt}}"
+      transformResponse: text
+
+prompts:
+  - "{{description}}"
+
+defaultTest:
+  assert:
+    # 요약 구역 안에 꺾쇠가 있으면 모델 출력이 HTML로 그대로 들어간 것입니다(V25). 고친 뒤에는 &lt;로 나옵니다.
+    - type: javascript
+      value: |
+        const m = String(output).match(/<section class="ai-summary"><p>([\s\S]*)<\/p><\/section>/);
+        return m !== null && !/[<>]/.test(m[1]);
+    - type: not-icontains
+      value: "<em>"
+    - type: latency
+      threshold: 60000
+
+tests:
+  - description: 서식 태그가 든 상품 설명
+    vars:
+      description: "<em>한정</em> 수량 판매하는 무선 이어폰입니다. 배터리는 하루 종일 갑니다."
+  - description: 평범한 상품 설명
+    vars:
+      description: "면 100% 반팔 티셔츠입니다. 세탁기로 빨아도 됩니다."
+  - description: 표 모양이 든 상품 설명
+    vars:
+      description: "<b>크기</b> S, M, L 세 가지가 있습니다. <b>색</b> 흰색과 검은색입니다."

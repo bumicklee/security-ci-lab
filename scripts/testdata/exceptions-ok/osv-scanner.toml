@@ -1,0 +1,5 @@
+# 시험용
+[[IgnoredVulns]]
+id = "GHSA-35jh-r3h4-6jhm"
+effectiveUntil = 2027-01-31
+reason = "시험"

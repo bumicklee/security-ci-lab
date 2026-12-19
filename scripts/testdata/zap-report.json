@@ -1,0 +1,22 @@
+{
+  "site": [
+    {
+      "@name": "http://127.0.0.1:8080",
+      "alerts": [
+        {
+          "pluginid": "10038",
+          "alert": "CSP Header Not Set",
+          "instances": [
+            {
+              "uri": "http://127.0.0.1:8080/",
+              "method": "GET",
+              "attack": "FAKE-ATTACK-VALUE",
+              "evidence": "FAKE-EVIDENCE"
+            }
+          ],
+          "otherinfo": "curl http://127.0.0.1:8080/ 예시"
+        }
+      ]
+    }
+  ]
+}

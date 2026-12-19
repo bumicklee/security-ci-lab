@@ -1,0 +1,36 @@
+# osv-scanner.toml: OSV-Scanner 예외 파일(08-05).
+# make scan-osv가 --config=exceptions/osv-scanner.toml로 넘깁니다.
+# 만료 키는 effectiveUntil입니다(ignoreUntil 아님, SC A 3.6절).
+# 08-05 실습 2단계에서 effectiveUntil을 지난 날짜(예: 2026-12-01)로 바꿉니다.
+# 그러면 OSV-Scanner가 이 취약점을 결과로 돌려 보내고, make check-exceptions가 실패합니다.
+# id는 V09(lodash 4.17.20) 권고 넷입니다. 목록은 docs/vulnerable-deps.md에 있습니다.
+
+[[IgnoredVulns]]
+id = "GHSA-35jh-r3h4-6jhm"
+effectiveUntil = 2027-03-31
+reason = "V09: 취약 함수를 부르지 않음(vex/shop-api.openvex.json). 2027-03-31까지만 인정"
+
+[[IgnoredVulns]]
+id = "GHSA-29mw-wpgm-hmr9"
+effectiveUntil = 2027-03-31
+reason = "V09: 취약 함수를 부르지 않음(vex/shop-api.openvex.json). 2027-03-31까지만 인정"
+
+[[IgnoredVulns]]
+id = "GHSA-xxjr-mmjv-4gpg"
+effectiveUntil = 2027-03-31
+reason = "V09: 취약 함수를 부르지 않음(vex/shop-api.openvex.json). 2027-03-31까지만 인정"
+
+[[IgnoredVulns]]
+id = "GHSA-r5fr-rjxr-66jc"
+effectiveUntil = 2027-03-31
+reason = "V09: 취약 함수를 부르지 않음(vex/shop-api.openvex.json). 2027-03-31까지만 인정"
+
+# 개발 의존성(lockfile의 dev: true) 전체 예외(08-05, 10-03).
+# 이미지에는 운영 의존성만 들어갑니다(V19 고친 Dockerfile: npm ci --omit=dev). PR 차단은 운영 의존성 기준으로 합니다.
+# 개발 도구(jest, stryker, jazzer.js 등) 아래의 glob·minimatch·tar 권고가 고친 뒤에도 늘 남아 모든 PR을 막던 문제를 막습니다(P3 실측).
+# 개발 의존성 결과는 OSV_CONFIG= 로 예외 없이 돌려 따로 봅니다(04-02).
+[[PackageOverrides]]
+group = "dev"
+ignore = true
+effectiveUntil = 2027-06-30
+reason = "개발 의존성은 운영 이미지에 들어가지 않음. 2027-06-30까지 인정, 그 전에 jest·stryker 판 올림으로 다시 봄"

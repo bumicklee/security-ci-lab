@@ -1,0 +1,6 @@
+{
+ "_설명": "ai_triage.py --dry-run 시험 자료입니다(scripts/tests/test_ai.py). 키는 「규칙ID|파일|줄」, 「규칙ID」, 「*」 순서로 찾습니다. 값은 모델 답 글자입니다.",
+ "rules.semgrep.jwt-verify-without-algorithms": "{\"label\": \"진짜\", \"reason\": \"jwt.verify에 algorithms 옵션이 없습니다\", \"evidence_lines\": [39]}",
+ "rules.semgrep.order-route-without-owner-check": "이 결과는 아마 진짜일 것입니다(형식을 지키지 않은 답)",
+ "*": "```json\n{\"label\": \"의심\", \"reason\": \"다른 파일을 봐야 합니다\", \"evidence_lines\": []}\n```"
+}

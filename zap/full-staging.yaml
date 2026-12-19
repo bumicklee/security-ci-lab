@@ -1,0 +1,82 @@
+# full-staging.yaml: 능동 스캔을 포함한 전체 스캔 계획입니다(06-06, 06-08, 08-03 야간 잡).
+# 대상은 로컬 스테이징(127.0.0.1의 shop-api)뿐입니다. 운영 환경에 돌리지 않습니다.
+# 데이터가 바뀌므로 스캔 전후에 make reset으로 DB를 초기화합니다.
+# 실행: make scan-zap-af PLAN=zap/full-staging.yaml CONFIRM=yes (templates/scan-permission.md를 먼저 채웁니다)
+env:
+  contexts:
+    - name: shop-api
+      urls:
+        # spider는 첫 주소에서 시작합니다. /는 링크 없는 JSON이라 검색 화면에서 시작합니다(P3 실측, Makefile ZAP_START).
+        - ${TARGET}${START}
+        - ${TARGET}
+      includePaths:
+        - ${TARGET}.*
+      excludePaths:
+        # 앱이 바깥 주소로 요청을 보내게 만들 수 있는 경로는 능동 스캔에서도 뺍니다.
+        - ${TARGET}/api/images/fetch.*
+  vars:
+    TARGET: http://host.docker.internal:8080
+    START: /search?q=sale
+  parameters:
+    failOnError: true
+    failOnWarning: false
+    progressToStdout: true
+
+jobs:
+  - type: passiveScan-config
+    parameters:
+      maxAlertsPerRule: 10
+      scanOnlyInScope: true
+
+  - type: spider
+    parameters:
+      context: shop-api
+      maxDuration: 2
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: activeScan
+    parameters:
+      context: shop-api
+      maxScanDurationInMins: 30
+      # 로컬 앱이 버티도록 요청 사이에 쉼을 둡니다.
+      delayInMs: 50
+    policyDefinition:
+      defaultStrength: Medium
+      defaultThreshold: Medium
+      # 06-06 4단계: 40040(CORS Header, beta)이 결과에 없으면 아래를 켜고 다시 돌립니다.
+      # TODO(P2 확인): policyDefinition.rules의 키 이름과 stable 이미지에 beta 규칙이 들어 있는지
+      # rules:
+      #   - id: 40040
+      #     strength: Medium
+      #     threshold: Low
+
+  - type: passiveScan-wait
+    parameters:
+      maxDuration: 5
+
+  - type: report
+    parameters:
+      template: traditional-html
+      reportDir: /zap/wrk/out
+      reportFile: full-report
+      reportTitle: shop-api 전체 스캔(스테이징)
+
+  - type: report
+    parameters:
+      template: traditional-xml
+      reportDir: /zap/wrk/out
+      reportFile: full-report
+
+  - type: report
+    parameters:
+      template: traditional-json
+      reportDir: /zap/wrk/out
+      reportFile: full-report
+
+  - type: exitStatus
+    parameters:
+      errorLevel: High
+      warnLevel: Medium

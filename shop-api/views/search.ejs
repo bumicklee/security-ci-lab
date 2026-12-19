@@ -1,0 +1,24 @@
+<!doctype html>
+<%# views/search.ejs: 상품 검색 화면입니다. 02-02와 06-06에서 V02를 봅니다. %>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <title>shop-api 검색</title>
+</head>
+<body>
+  <h1>상품 검색</h1>
+  <form method="get" action="/search">
+    <input type="text" name="q" value="">
+    <button type="submit">찾기</button>
+  </form>
+
+  <%# V02: 검색어를 이스케이프 없이 출력합니다. 이스케이프하는 출력 태그로 바꿔야 합니다(fixes/V02.patch에서 고침). %>
+  <p>검색어: <%- q %></p>
+
+  <ul>
+    <% items.forEach(function (item) { %>
+      <li><%= item.name %> (<%= item.price %>원)</li>
+    <% }); %>
+  </ul>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "exceptions": [
+    {
+      "id": "EX-T1",
+      "tool": "gitleaks",
+      "rule": "daon-api-key",
+      "path": "rules/gitleaks/testdata/*",
+      "reason": "규칙 시험용 가짜 키",
+      "approver": "lab",
+      "expires": "2027-06-30"
+    },
+    {
+      "id": "EX-T2",
+      "tool": "semgrep",
+      "rule": "order-route-without-owner-check",
+      "reason": "만료된 예",
+      "approver": "lab",
+      "expires": "2026-01-01"
+    }
+  ]
+}

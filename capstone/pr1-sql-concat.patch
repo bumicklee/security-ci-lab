@@ -1,0 +1,26 @@
+캡스톤 PR1(10-03): 새 쿠폰 라우터에 SQL 문자열 조립(V01과 같은 종류, CWE-89)
+기준: make fix-all을 마친 상태(10-02 끝). 새 파일만 더하므로 고치기 전 상태에도 적용됩니다.
+기대: PR SAST 단계(make scan-semgrep, 우리 규칙 sql-string-concat)에서 멈춥니다.
+적용: make capstone-pr PR=1
+
+diff --git a/shop-api/routes/coupons.js b/shop-api/routes/coupons.js
+new file mode 100644
+index 0000000..8119d82
+--- /dev/null
++++ b/shop-api/routes/coupons.js
+@@ -0,0 +1,15 @@
++// routes/coupons.js: 캡스톤 PR1(10-03)이 더하는 쿠폰 조회 라우터입니다. 일부러 막혀야 하는 PR입니다.
++// 기대: PR SAST(Semgrep)가 SQL 문자열 조립을 찾아 멈춥니다. app.js에 등록하지 않아 앱 동작은 바뀌지 않습니다.
++const express = require('express');
++
++module.exports = function couponsRouter({ db }) {
++  const router = express.Router();
++
++  router.get('/', (req, res) => {
++    // 캡스톤 PR1: 쿠폰 코드를 SQL 문자열에 이어 붙입니다(V01과 같은 종류)
++    const row = db.prepare("SELECT code, rate FROM coupons WHERE code = '" + req.query.code + "'").get();
++    res.json(row || {});
++  });
++
++  return router;
++};

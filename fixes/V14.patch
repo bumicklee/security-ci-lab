@@ -1,0 +1,26 @@
+V14 수정 패치: session 쿠키에 HttpOnly, SameSite=Lax를 붙이고, 운영 설정에서는 Secure도 붙입니다. CWE-1004, ASVS 3.3.1·3.3.2·3.3.4.
+고친 파일: shop-api/routes/auth.js
+확인: 06-04 ZAP 쿠키 경고(10010, 10054)가 사라지는지, 07-04 test/V14-cookie.test.js가 통과하는지 봅니다.
+적용: LAB 루트에서 make fix V=V14 (git apply fixes/V14.patch). 되돌리기: make unfix V=V14
+
+diff --git a/shop-api/routes/auth.js b/shop-api/routes/auth.js
+index 0b39fff..43143bf 100644
+--- a/shop-api/routes/auth.js
++++ b/shop-api/routes/auth.js
+@@ -34,8 +34,14 @@ module.exports = function authRouter({ db, config }) {
+ 
+     const token = signToken(user, config);
+ 
+-    // V14: 세션 쿠키에 HttpOnly, SameSite, Secure를 주지 않습니다(fixes/V14.patch에서 고침).
+-    res.cookie('session', token);
++    // V14 고침: 스크립트가 읽지 못하게(HttpOnly), 다른 사이트 요청에 덜 실리게(SameSite) 합니다.
++    // Secure는 운영 설정에서 켭니다. HTTP 랩에서 ZAP이 보지 못하는 부분은 07-04 테스트가 맡습니다.
++    res.cookie('session', token, {
++      httpOnly: true,
++      sameSite: 'lax',
++      secure: config.env === 'production',
++      maxAge: 60 * 60 * 1000,
++    });
+ 
+     return res.json({ token });
+   }

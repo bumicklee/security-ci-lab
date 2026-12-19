@@ -1,0 +1,47 @@
+V09 수정 패치: lodash를 4.17.20에서 4.18.1로 올립니다.
+4.17.20에 걸린 권고: GHSA-35jh-r3h4-6jhm, GHSA-29mw-wpgm-hmr9, GHSA-xxjr-mmjv-4gpg, GHSA-r5fr-rjxr-66jc. 4.18.1은 GHSA-f23m-r3pf-42rh까지 고친 판입니다.
+이 앱은 취약 함수를 부르지 않으므로 04-04에서는 올리기 전에 VEX로 「영향 없음」을 기록하는 길도 함께 봅니다.
+고친 파일: shop-api/package.json, shop-api/package-lock.json(npm 12.2.3의 npm install --package-lock-only로 만든 차이)
+lockfile도 함께 바꾸므로 적용 뒤 npm install을 따로 돌리지 않습니다.
+주의: lockfile 맨 위 의존성 목록에서 lodash(V09)와 semver(V08) 줄이 붙어 있습니다. V08 뒤에 적용할 때는 make fix V=V09를 씁니다(문맥을 줄여 다시 시도합니다).
+적용: LAB 루트에서 make fix V=V09 (git apply fixes/V09.patch). 되돌리기: make unfix V=V09
+
+diff --git a/shop-api/package-lock.json b/shop-api/package-lock.json
+index b743b88..45bdb0a 100644
+--- a/shop-api/package-lock.json
++++ b/shop-api/package-lock.json
+@@ -15,7 +15,7 @@
+         "ejs": "3.1.10",
+         "express": "5.3.0",
+         "jsonwebtoken": "9.0.3",
+-        "lodash": "4.17.20",
++        "lodash": "4.18.1",
+         "semver": "7.5.1"
+       },
+       "devDependencies": {
+@@ -7559,9 +7559,9 @@
+       }
+     },
+     "node_modules/lodash": {
+-      "version": "4.17.20",
+-      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.17.20.tgz",
+-      "integrity": "sha512-PlhdFcillOINfeV7Ni6oF1TAEayyZBoZ8bcshTHqOYJYlrqzRK5hagpagky5o4HfCzzd1TRkXPMFq6cKk9rGmA==",
++      "version": "4.18.1",
++      "resolved": "https://registry.npmjs.org/lodash/-/lodash-4.18.1.tgz",
++      "integrity": "sha512-dMInicTPVE8d1e5otfwmmjlxkZoUpiVLwyeTdUsi/Caj/gfzzblBcCE5sRHV/AsjuCmxWrte2TNGSYuCeCq+0Q==",
+       "license": "MIT"
+     },
+     "node_modules/lodash.groupby": {
+diff --git a/shop-api/package.json b/shop-api/package.json
+index c65af80..7d179a1 100644
+--- a/shop-api/package.json
++++ b/shop-api/package.json
+@@ -17,7 +17,7 @@
+     "node": ">=24.15.0 <25 || >=26"
+   },
+   "dependencies": {
+-    "lodash": "4.17.20",
++    "lodash": "4.18.1",
+     "better-sqlite3": "12.10.0",
+     "cookie-parser": "1.4.7",
+     "cors": "2.8.6",

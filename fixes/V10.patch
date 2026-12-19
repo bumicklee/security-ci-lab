@@ -1,0 +1,78 @@
+V10 수정 패치: 비밀번호를 솔트를 붙인 scrypt로 저장합니다(Node 내장 crypto). CWE-328.
+고친 파일: shop-api/lib/auth.js, shop-java/src/main/java/com/example/shop/PasswordHasher.java(02-06용 Java 모듈)
+주의: 시드 사용자는 앱이 시작할 때 새 방식으로 다시 만들어집니다. 이미 있는 DB는 make reset으로 지우고 다시 만듭니다.
+실제 서비스라면 로그인에 성공할 때 옛 해시를 새 해시로 바꿔 저장하는 이전 절차가 필요합니다.
+적용: LAB 루트에서 make fix V=V10 (git apply fixes/V10.patch). 되돌리기: make unfix V=V10
+
+diff --git a/shop-api/lib/auth.js b/shop-api/lib/auth.js
+index e322df2..06adf85 100644
+--- a/shop-api/lib/auth.js
++++ b/shop-api/lib/auth.js
+@@ -8,15 +8,19 @@ const jwt = require('jsonwebtoken');
+ // 비밀번호 해시
+ // ---------------------------------------------------------------------------
+ 
+-// V10: 비밀번호를 솔트 없는 MD5로 저장합니다(fixes/V10.patch에서 고침).
++// V10 고침: 사용자마다 다른 솔트를 붙인 scrypt로 저장합니다. 형식은 scrypt$솔트$해시입니다.
+ function hashPassword(password) {
+-  return crypto.createHash('md5').update(String(password)).digest('hex');
++  const salt = crypto.randomBytes(16);
++  const hash = crypto.scryptSync(String(password), salt, 64);
++  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
+ }
+ 
+ function verifyPassword(password, stored) {
+-  const actual = Buffer.from(hashPassword(password));
+-  const expected = Buffer.from(String(stored));
+-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
++  const [scheme, saltHex, hashHex] = String(stored).split('$');
++  if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
++  const expected = Buffer.from(hashHex, 'hex');
++  const actual = crypto.scryptSync(String(password), Buffer.from(saltHex, 'hex'), expected.length);
++  return crypto.timingSafeEqual(actual, expected);
+ }
+ 
+ // ---------------------------------------------------------------------------
+diff --git a/shop-java/src/main/java/com/example/shop/PasswordHasher.java b/shop-java/src/main/java/com/example/shop/PasswordHasher.java
+index b325699..3c92b04 100644
+--- a/shop-java/src/main/java/com/example/shop/PasswordHasher.java
++++ b/shop-java/src/main/java/com/example/shop/PasswordHasher.java
+@@ -2,22 +2,31 @@
+ // FindSecBugs의 약한 해시 규칙이 찾는지 봅니다.
+ package com.example.shop;
+ 
+-import java.nio.charset.StandardCharsets;
+-import java.security.MessageDigest;
+-import java.security.NoSuchAlgorithmException;
++import java.security.GeneralSecurityException;
++import java.security.SecureRandom;
+ import java.util.HexFormat;
+ 
++import javax.crypto.SecretKeyFactory;
++import javax.crypto.spec.PBEKeySpec;
++
+ import org.springframework.stereotype.Component;
+ 
+ @Component
+ public class PasswordHasher {
+ 
+-    // V10: 비밀번호를 솔트 없는 MD5로 해시합니다(fixes/V10.patch에서 고침).
++    private static final int ITERATIONS = 600_000;
++    private final SecureRandom random = new SecureRandom();
++
++    // V10 고침: 사용자마다 다른 솔트를 붙인 PBKDF2-HMAC-SHA256으로 해시합니다(JDK 내장).
+     public String hash(String password) {
++        byte[] salt = new byte[16];
++        random.nextBytes(salt);
+         try {
+-            MessageDigest md = MessageDigest.getInstance("MD5");
+-            return HexFormat.of().formatHex(md.digest(password.getBytes(StandardCharsets.UTF_8)));
+-        } catch (NoSuchAlgorithmException e) {
++            PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256);
++            byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
++            HexFormat hex = HexFormat.of();
++            return "pbkdf2$" + ITERATIONS + "$" + hex.formatHex(salt) + "$" + hex.formatHex(hash);
++        } catch (GeneralSecurityException e) {
+             throw new IllegalStateException(e);
+         }
+     }
