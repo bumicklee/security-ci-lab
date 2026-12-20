@@ -276,7 +276,7 @@ jobs:
         # 결과가 다르면 둘 중 하나의 기준이 어긋난 것입니다. 댓글은 이 판정과 상관없이 씁니다.
         id: gate
         continue-on-error: true
-        run: make gate | tee -a "$GITHUB_STEP_SUMMARY"
+        run: set -o pipefail; make gate | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 댓글 쓰기
         continue-on-error: true
         env:

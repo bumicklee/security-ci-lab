@@ -49,7 +49,7 @@ jobs:
           case "$code" in 0|2) ;; *) exit 1 ;; esac
       - name: 앱 끄기
         if: always()
-        run: make clean
+        run: sudo rm -rf out/zap; make clean  # ZAP 컨테이너가 남긴 캐시는 러너 사용자가 못 지웁니다
 
   build-image:
     name: 야간 스캔용 이미지 올리기
