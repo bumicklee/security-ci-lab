@@ -231,3 +231,5 @@ make clean
 ## 9. 라이선스
 
 MIT입니다(`LICENSE`). 도구마다 라이선스가 다르며 `tools.lock`의 license 칸에 적었습니다. CodeQL은 OSI 라이선스 공개 저장소에서만 쓸 수 있으므로 이 저장소에 MIT `LICENSE`를 둡니다.
+
+<!-- L02-09 실습: 문서만 바꾼 PR -->
