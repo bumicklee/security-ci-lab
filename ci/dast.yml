@@ -74,7 +74,7 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          image="ghcr.io/${REPO,,}/shop-api:nightly-${SHA}"
+          image="ghcr.io/${REPO,,}/shop-api-dast:nightly-${SHA}"  # 검사 게이트(image.yml)의 shop-api 패키지와 나눕니다
           echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
           docker build -t "$image" shop-api
           docker push "$image"
@@ -111,16 +111,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: 보고서 폴더 만들기(계획의 reportDir /zap/wrk/out = 작업 공간의 out/, 없으면 보고서를 못 씀)
+        run: mkdir -p out && chmod a+w out
       - name: AF 전체 스캔(공식 액션)
         uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
         with:
           plan: zap/full-staging.yaml
           # 액션 기본값(stable 태그) 대신 다이제스트로 고정합니다(stable = 2.17.1, 2026-12-15).
           docker_name: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
-          # 액션이 ZAP 컨테이너를 러너의 host 네트워크로 띄운다고 보고 127.0.0.1:8080을 줍니다(공식 ZAP 액션들의 방식).
-          # TODO(실측): 첫 실행에서 보고서의 URL 목록이 127.0.0.1:8080인지 봅니다.
+          cmd_options: -port 8090  # ZAP 컨테이너는 host 네트워크라 기본 포트 8080이 앱과 겹칩니다(첫 실행 실측)
           docker_env_vars: TARGET
-          # 액션은 작업 공간을 /zap/wrk로 붙입니다. 계획의 reportDir(/zap/wrk/out)은 작업 공간의 out/이 됩니다.
         env:
           TARGET: http://127.0.0.1:8080
       - name: 보고서 가리기

@@ -667,7 +667,7 @@ scan-nuclei: dast-guard nuclei-templates ## Nuclei 공개 템플릿과 팀 템�
 	$(REC) $(OUT)/nuclei --name exit-code-team --stdout $(OUT)/nuclei/team.stdout.txt -- docker run --rm $(ZAP_NET_ARGS) $(NUCLEI_IGNORE) \
 		-v "$(CURDIR)/rules/nuclei:/team:ro" -v "$(CURDIR)/$(OUT)/nuclei:/out:rw" $(call img,nuclei) \
 		-u $(ZAP_TARGET) -t /team $(NUCLEI_SAFE) -jle /out/team.ndjson $(NUCLEI_ARGS)
-	@touch $(OUT)/nuclei/public.ndjson $(OUT)/nuclei/team.ndjson
+	@for f in public team; do [ -e $(OUT)/nuclei/$$f.ndjson ] || : > $(OUT)/nuclei/$$f.ndjson; done  # Linux 러너에서는 컨테이너가 root로 만든 파일이라 touch가 실패합니다
 	$(PY) scripts/redact.py $(OUT)/nuclei/public.ndjson $(OUT)/nuclei/team.ndjson
 	@# Nuclei는 결과가 있어도 종료 코드 0으로 끝나므로(4-10 실측) 결과 수를 count-*.txt로 따로 남깁니다. CI는 이 수로 판정합니다.
 	@$(PY) scripts/nuclei_count.py $(OUT)/nuclei public team
