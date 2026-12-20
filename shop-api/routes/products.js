@@ -12,6 +12,12 @@ module.exports = function productsRouter({ db }) {
   // 상품 찾기
   // -------------------------------------------------------------------------
 
+  function countByCategory(category) {
+    // L02-09 실습용: 기준선 뒤에 새로 들어온 SQL 문자열 조립(새 경고 역할)
+    const sql = "SELECT COUNT(*) AS n FROM products WHERE category = '" + category + "'";
+    return db.prepare(sql).get();
+  }
+
   function searchProducts(q) {
     // V01: 검색어를 SQL 문자열에 그대로 이어 붙입니다(fixes/V01.patch에서 고침).
     const sql =
