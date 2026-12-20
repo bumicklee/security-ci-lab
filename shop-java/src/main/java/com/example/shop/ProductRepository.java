@@ -18,8 +18,8 @@ public class ProductRepository {
     }
 
     public List<Map<String, Object>> search(String q) {
-        // V01: 검색어를 SQL 문자열에 그대로 이어 붙입니다(fixes/V01.patch에서 고침).
-        String sql = "SELECT id, name, price FROM products WHERE name LIKE '%" + q + "%' ORDER BY id";
-        return jdbc.queryForList(sql);
+        // V01 고침: 자리표시자(?)로 검색어를 값으로만 넘깁니다.
+        String sql = "SELECT id, name, price FROM products WHERE name LIKE ? ORDER BY id";
+        return jdbc.queryForList(sql, "%" + q + "%");
     }
 }
