@@ -1,0 +1,77 @@
+# image.yml: 컨테이너 이미지 게이트 워크플로입니다(3-10).
+# 쓰는 법: .github/workflows/image.yml로 복사합니다. 공개 실습 저장소 포크에서 돌립니다.
+# 순서: 빌드 → Trivy 이미지 검사 → 통과할 때만 푸시.
+# - PR: 빌드하고 검사만 합니다. 푸시하지 않습니다.
+# - main push·수동 실행: 검사 잡이 통과하면 푸시 잡이 같은 make 대상(push-if-clean)으로 다시 검사한 뒤 GHCR에 올립니다.
+#   푸시 잡은 이미지를 새로 빌드하므로, 올리기 직전에 그 이미지를 다시 검사합니다. 검사하지 않은 이미지는 올리지 않습니다.
+# 실습 앱의 main은 일부러 취약합니다(V19 Dockerfile). 고치기 전에는 판정 스텝이 레드이고 푸시 잡은 건너뛰는 것이 정상입니다.
+# 야간 DAST(ci/dast.yml)는 이 워크플로와 따로 돌며, 취약한 main 이미지로 계속 스캔합니다.
+name: image
+
+on:
+  pull_request:
+  push:
+    branches: [main, lab/cap3-image-vuln]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  scan:
+    name: 이미지 빌드와 Trivy 게이트
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 이미지 빌드
+        run: make build-image
+      - name: Trivy 이미지 검사(HIGH·CRITICAL 가운데 고칠 판이 있는 것)
+        # make push-if-clean과 같은 인자입니다(Makefile IMAGE_GATE_ARGS). 예외 파일은 넣지 않았습니다.
+        run: make scan-trivy-image TRIVY_IMAGE_NAME=image-gate TRIVY_ARGS="--severity HIGH,CRITICAL --ignore-unfixed --exit-code 1"
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trivy-image
+          path: |
+            out/trivy/image-gate.json
+            out/trivy/exit-code-image-gate.txt
+      - name: 판정(0 통과, 1 HIGH·CRITICAL 있음)
+        run: |
+          code="$(cat out/trivy/exit-code-image-gate.txt)"
+          echo "trivy image 종료 코드: $code"
+          test "$code" = "0"
+
+  push:
+    name: 검사를 통과한 이미지만 GHCR에 올리기
+    needs: scan
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 이미지 빌드
+        run: make build-image
+      - name: 다시 검사하고 통과하면 푸시(make push-if-clean)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          image="ghcr.io/${REPO,,}/shop-api:sha-${SHA}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          make push-if-clean PUSH_IMAGE="$image"
