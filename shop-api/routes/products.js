@@ -13,9 +13,10 @@ module.exports = function productsRouter({ db }) {
   // -------------------------------------------------------------------------
 
   function searchProducts(q) {
-    // V01 고침: 검색어는 자리표시자(?)로 값만 넘깁니다. SQL 문장과 섞이지 않습니다.
-    const sql = 'SELECT id, name, price, category, min_app_version FROM products WHERE name LIKE ? ORDER BY id';
-    return db.prepare(sql).all('%' + String(q) + '%');
+    // V01: 검색어를 SQL 문자열에 그대로 이어 붙입니다(fixes/V01.patch에서 고침).
+    const sql =
+      "SELECT id, name, price, category, min_app_version FROM products WHERE name LIKE '%" + q + "%' ORDER BY id";
+    return db.prepare(sql).all();
   }
 
   // -------------------------------------------------------------------------
