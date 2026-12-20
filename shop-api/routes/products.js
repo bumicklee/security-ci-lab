@@ -19,6 +19,12 @@ module.exports = function productsRouter({ db }) {
     return db.prepare(sql).all();
   }
 
+  function countByCategory(category) {
+    // L02-09 실습용: 기준선 뒤에 새로 들어온 SQL 문자열 조립(새 경고 역할)
+    const sql = "SELECT COUNT(*) AS n FROM products WHERE category = '" + category + "'";
+    return db.prepare(sql).get();
+  }
+
   // -------------------------------------------------------------------------
   // 앱 판 범위로 거르기
   // -------------------------------------------------------------------------
