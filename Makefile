@@ -105,6 +105,10 @@ TRIVY_ARGS ?=
 TRIVY_CONFIG_TARGETS ?= infra/terraform deploy/k8s shop-api
 # trivy image·grype 결과 파일 이름(확장자 빼고). 고치기 전후를 나란히 남길 때 바꿉니다. 예: TRIVY_IMAGE_NAME=image-before
 TRIVY_IMAGE_NAME ?= image
+# 이미지 게이트(3-10): push-if-clean이 이 인자로 이미지를 검사하고, 종료 코드가 0일 때만 PUSH_IMAGE로 올립니다.
+# 예외 파일을 더하려면 IMAGE_GATE_ARGS에 "--ignorefile /src/exceptions/trivy-image.yaml"을 덧붙입니다.
+IMAGE_GATE_ARGS ?= --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1
+PUSH_IMAGE ?= 127.0.0.1:5000/shop-api:checked
 GRYPE_NAME ?= grype
 # Grype: 05-02에서 GRYPE_ARGS="--fail-on high"
 GRYPE_TARGET ?= docker:$(APP_IMAGE)
@@ -125,6 +129,22 @@ ZAP_AUTH_SITE = $(word 1,$(subst :, ,$(patsubst http://%,%,$(ZAP_TARGET))))
 LAB_USER ?= alice@example.com
 # Schemathesis
 ST_ARGS ?=
+# Nuclei(4-10): 이미지는 tools.lock 다이제스트, 템플릿 묶음은 tools.lock의 nuclei-templates 줄(태그와 커밋)로 고정합니다.
+# make nuclei-templates가 한 번 받아 out/nuclei-templates/<태그>에 둡니다. 실행 때는 -duc로 최신 템플릿을 받지 않습니다.
+NUCLEI_TPL_VER = $(call ver,nuclei-templates)
+NUCLEI_TPL_SHA = $(shell awk -F'[[:space:]]*[|][[:space:]]*' '$$1=="nuclei-templates" {print substr($$9,1,40)}' tools.lock)
+NUCLEI_TPL_DIR = $(OUT)/nuclei-templates/$(NUCLEI_TPL_VER)
+# 공개 템플릿에서 고를 심각도. 팀 템플릿(rules/nuclei)은 우리 규칙이라 심각도와 상관없이 모두 돌립니다.
+NUCLEI_SEVERITY ?= high,critical
+# 초당 요청 수 상한(-rl). 내 PC의 작은 앱이라 낮게 둡니다.
+NUCLEI_RATE ?= 20
+NUCLEI_ARGS ?=
+# 안전 옵션: -duc 갱신 확인 끔, -ni 바깥 OAST 서버(interactsh) 끔, -or·-ot 결과 파일에서 요청·응답 원문과 템플릿 본문 뺌,
+# -pt http HTTP 템플릿만, -etags 서비스 거부·퍼징·무차별 대입·침입적 템플릿 뺌. 퍼징 모드(-dast)는 쓰지 않습니다.
+# -nmhe: 오류(시간 초과)가 30번 쌓여도 대상을 건너뛰지 않고 끝까지 봅니다. 이 옵션 없이 돌린 4-10 첫 실측에서 「Skipped … unresponsive」 줄이 나왔습니다.
+NUCLEI_SAFE = -duc -ni -or -ot -nc -pt http -etags dos,fuzz,bruteforce,intrusive -rl $(NUCLEI_RATE) -nmhe
+# 템플릿 묶음의 기본 제외 목록(.nuclei-ignore)을 Nuclei 설정 자리에 읽기 전용으로 붙입니다.
+NUCLEI_IGNORE = -v "$(CURDIR)/$(NUCLEI_TPL_DIR)/.nuclei-ignore:/root/.config/nuclei/.nuclei-ignore:ro"
 # enrich에 더 줄 인자. 예: ARGS=--online(EPSS·KEV를 내려받음, 실패하면 종료 코드 3, 04-05)
 ARGS ?=
 # pr-summary에 더 줄 인자. 예: PR_SUMMARY_ARGS="--baseline out-base/merged.sarif"(새 문제만, 09-04)
@@ -414,6 +434,16 @@ scan-trivy-image: ## Trivy로 shop-api 이미지를 검사합니다(05-02)
 	$(REC) $(OUT)/trivy --name exit-code-$(TRIVY_IMAGE_NAME) -- $(DRUN) $(DOCKER_SOCK) -v $(TRIVY_CACHE_VOL):/cache $(call img,trivy) \
 		image --cache-dir /cache --format json --output /src/$(OUT)/trivy/$(TRIVY_IMAGE_NAME).json $(TRIVY_ARGS) $(APP_IMAGE)
 
+.PHONY: push-if-clean
+push-if-clean: ## 이미지를 Trivy로 검사해 통과할 때만 PUSH_IMAGE(기본 127.0.0.1:5000)로 올립니다(3-10)
+	@# 빌드 → 스캔 → 통과할 때만 푸시. 검사 결과는 out/trivy/image-gate.json, 종료 코드는 out/trivy/exit-code-image-gate.txt.
+	@$(MAKE) --no-print-directory scan-trivy-image TRIVY_IMAGE_NAME=image-gate TRIVY_ARGS="$(IMAGE_GATE_ARGS)" STRICT=0
+	@code=$$(cat $(OUT)/trivy/exit-code-image-gate.txt); \
+	if [ "$$code" != "0" ]; then echo "[멈춤] 이미지 검사 종료 코드 $$code. $(PUSH_IMAGE)로 올리지 않습니다(결과: $(OUT)/trivy/image-gate.json)"; exit 1; fi
+	docker tag $(APP_IMAGE) $(PUSH_IMAGE)
+	docker push $(PUSH_IMAGE)
+	@echo "[푸시] 검사를 통과한 이미지만 $(PUSH_IMAGE)로 올렸습니다"
+
 scan-grype: ## Grype로 이미지나 SBOM을 검사합니다. --fail-on이면 종료 코드 2입니다(05-02, 04-06)
 	$(call require_pin,grype)
 	@mkdir -p $(OUT)/grype
@@ -611,6 +641,36 @@ scan-schemathesis-authz: dast-guard ## 사용자 둘(alice, bob)로 object_level
 		--checks object_level_authorization --report ndjson --report-dir $(OUT)/schemathesis-authz $(ST_ARGS)
 	@rm -f $(OUT)/schemathesis-authz/auth.json
 	-@$(PY) scripts/redact.py $$(find $(OUT)/schemathesis-authz -type f -name '*.ndjson' ! -name '*.redacted.*' 2>/dev/null)
+
+.PHONY: nuclei-templates scan-nuclei
+nuclei-templates: ## Nuclei 템플릿을 tools.lock의 태그로 받고 커밋이 맞는지 확인합니다. 한 번 받으면 다시 받지 않습니다(4-10)
+	@dir='$(NUCLEI_TPL_DIR)'; sha='$(NUCLEI_TPL_SHA)'; \
+	if [ -f "$$dir/.pinned-commit" ] && [ "$$(cat "$$dir/.pinned-commit")" = "$$sha" ]; then \
+		echo "[템플릿] $(NUCLEI_TPL_VER)(커밋 $${sha:0:12}) 이미 있음 -> $$dir"; exit 0; fi; \
+	rm -rf "$$dir" "$$dir.tmp"; mkdir -p "$$(dirname "$$dir")"; \
+	echo "[템플릿] nuclei-templates $(NUCLEI_TPL_VER) 받는 중(약 100MB)"; \
+	git -c advice.detachedHead=false clone --quiet --depth 1 --branch '$(NUCLEI_TPL_VER)' \
+		https://github.com/projectdiscovery/nuclei-templates.git "$$dir.tmp" || exit 1; \
+	got=$$(git -c safe.directory='*' -C "$$dir.tmp" rev-parse HEAD); \
+	if [ "$$got" != "$$sha" ]; then echo "[멈춤] 태그 $(NUCLEI_TPL_VER)의 커밋($$got)이 tools.lock($$sha)과 다릅니다. 태그가 옮겨졌을 수 있습니다."; rm -rf "$$dir.tmp"; exit 1; fi; \
+	rm -rf "$$dir.tmp/.git"; echo "$$sha" > "$$dir.tmp/.pinned-commit"; mv "$$dir.tmp" "$$dir"; \
+	echo "[템플릿] 커밋 $$sha 확인 -> $$dir"
+
+scan-nuclei: dast-guard nuclei-templates ## Nuclei 공개 템플릿과 팀 템플릿(rules/nuclei)을 돌리고 결과 수를 셉니다(4-10)
+	$(call require_pin,nuclei)
+	@mkdir -p $(OUT)/nuclei && chmod a+rwx $(OUT)/nuclei && rm -f $(OUT)/nuclei/*.ndjson
+	# 대상은 dast-guard를 통과한 주소 하나뿐입니다. 결과 파일에는 요청·응답 원문과 템플릿 본문을 남기지 않습니다(-or -ot).
+	# 찾은 결과 줄(표준 출력)은 화면 대신 *.stdout.txt에만 씁니다. 화면에는 아래 가린 사본의 요약만 보여 줍니다.
+	$(REC) $(OUT)/nuclei --name exit-code-public --stdout $(OUT)/nuclei/public.stdout.txt -- docker run --rm $(ZAP_NET_ARGS) $(NUCLEI_IGNORE) \
+		-v "$(CURDIR)/$(NUCLEI_TPL_DIR):/root/nuclei-templates:ro" -v "$(CURDIR)/$(OUT)/nuclei:/out:rw" $(call img,nuclei) \
+		-u $(ZAP_TARGET) -t /root/nuclei-templates -s $(NUCLEI_SEVERITY) $(NUCLEI_SAFE) -jle /out/public.ndjson $(NUCLEI_ARGS)
+	$(REC) $(OUT)/nuclei --name exit-code-team --stdout $(OUT)/nuclei/team.stdout.txt -- docker run --rm $(ZAP_NET_ARGS) $(NUCLEI_IGNORE) \
+		-v "$(CURDIR)/rules/nuclei:/team:ro" -v "$(CURDIR)/$(OUT)/nuclei:/out:rw" $(call img,nuclei) \
+		-u $(ZAP_TARGET) -t /team $(NUCLEI_SAFE) -jle /out/team.ndjson $(NUCLEI_ARGS)
+	@touch $(OUT)/nuclei/public.ndjson $(OUT)/nuclei/team.ndjson
+	$(PY) scripts/redact.py $(OUT)/nuclei/public.ndjson $(OUT)/nuclei/team.ndjson
+	@# Nuclei는 결과가 있어도 종료 코드 0으로 끝나므로(4-10 실측) 결과 수를 count-*.txt로 따로 남깁니다. CI는 이 수로 판정합니다.
+	@$(PY) scripts/nuclei_count.py $(OUT)/nuclei public team
 
 redact: ## ZAP·Schemathesis 출력의 Attack·Evidence 값을 가립니다(7절 2항)
 	$(PY) scripts/redact.py $$(find $(OUT)/zap $(OUT)/schemathesis -type f \( -name '*.json' -o -name '*.xml' -o -name '*.ndjson' -o -name '*.html' \) ! -name '*.redacted.*' 2>/dev/null)

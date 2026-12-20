@@ -2,6 +2,7 @@
 # 쓰는 법: .github/workflows/dast.yml로 복사합니다. 공개 실습 저장소 포크에서 돌립니다.
 # - PR: 앱을 러너에서 띄우고 기본 스캔(수동 규칙만)을 합니다. make를 써서 로컬과 같게 돌립니다.
 # - 야간·수동: 앱 이미지를 GHCR에 올린 뒤 서비스 컨테이너로 띄우고 AF 전체 스캔을 합니다.
+# - 야간·수동: 같은 이미지로 Nuclei 고정 판 템플릿 검사도 합니다(nuclei 잡, 4-10). 결과 수로 판정합니다.
 # 대상은 러너 안의 127.0.0.1뿐입니다. 외부 주소를 스캔하지 않습니다.
 # 보고서는 가린 사본(*.redacted.*)만 아티팩트로 올립니다. 원본 HTML·JSON에는 도구가 보낸 시험 입력이 들어 있습니다(7절 2항).
 # Linux 러너에서는 host-gateway로 127.0.0.1에만 연 앱에 닿지 않으므로 ZAP 컨테이너를 host 네트워크로 띄웁니다(ZAP_NETWORK=host).
@@ -140,6 +141,60 @@ jobs:
         with:
           name: zap-full
           path: out/*.redacted.*
+
+  nuclei:
+    name: 야간 Nuclei 템플릿 검사(서비스 컨테이너)
+    needs: build-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+    services:
+      # full-scan 잡과 같은 방식입니다. 앞 잡에서 올린 이미지를 러너의 127.0.0.1:8080에만 엽니다.
+      shop-api:
+        image: ${{ needs.build-image.outputs.image }} # zizmor: ignore[unpinned-images]
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+        ports:
+          - 127.0.0.1:8080:8080
+        env:
+          NODE_ENV: production
+          HOST: 0.0.0.0
+          JWT_SECRET: FAKE-ci-only-jwt-key
+        options: >-
+          --health-cmd "node -e \"fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
+          --health-interval 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Nuclei 공개 템플릿(high·critical)과 팀 템플릿(rules/nuclei)
+        # 이미지는 tools.lock 다이제스트, 템플릿은 tools.lock의 태그·커밋으로 받습니다(make nuclei-templates).
+        # Linux 러너에서는 Nuclei 컨테이너를 host 네트워크로 띄워 127.0.0.1:8080에 닿습니다(ZAP_NETWORK=host, dast-guard가 주소 검사).
+        run: make scan-nuclei ZAP_NETWORK=host
+      - name: 판정(실행 오류이거나 결과가 1건 이상이면 멈춤)
+        # Nuclei는 결과가 있어도 종료 코드 0으로 끝납니다(4-10 실측). 그래서 make가 남긴 결과 수(count-*.txt)로 판정합니다.
+        run: |
+          fail=0
+          for f in public team; do
+            code="$(cat "out/nuclei/exit-code-$f.txt")"
+            n="$(cat "out/nuclei/count-$f.txt")"
+            echo "$f: 종료 코드 $code, 결과 $n건"
+            if [ "$code" != "0" ]; then echo "::error::Nuclei 실행 오류($f, 종료 코드 $code)"; fail=1; fi
+            if [ "$n" != "0" ]; then echo "::error::Nuclei 결과 $n건($f). 가린 사본 아티팩트를 확인하세요"; fail=1; fi
+          done
+          exit "$fail"
+      - name: 결과 보관(가린 사본과 수만)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuclei
+          path: |
+            out/nuclei/*.redacted.ndjson
+            out/nuclei/exit-code-*.txt
+            out/nuclei/count-*.txt
 
   # 참고: 공식 기본 스캔 액션을 쓴다면 아래 두 값을 꼭 직접 정합니다(DA Z76).
   # 기본값은 fail_action: false(경고가 있어도 성공), allow_issue_writing: true(이슈를 씀)입니다.

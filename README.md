@@ -18,7 +18,7 @@
 | `shop-java/` | SpotBugs 비교용 짧은 Java 예제 | 02-06 |
 | `examples/` | Bandit·gosec·pip-audit 비교용 짧은 Python·Go 예제 | 02-06 |
 | `fixes/` | 취약점마다 고치는 패치(`V01.patch`~`V24.patch`, V07은 안내문). 11부 전용 `V25.patch`는 따로 적용합니다 | 02-02 |
-| `rules/` | 우리가 쓴 Semgrep 규칙, Gitleaks 사내 규칙, ZAP 규칙 파일 | 02-03 |
+| `rules/` | 우리가 쓴 Semgrep 규칙, Gitleaks 사내 규칙, ZAP 규칙 파일, Nuclei 팀 템플릿(강의 4-10) | 02-03 |
 | `zap/` | ZAP Automation Framework 계획 파일 | 06-08 |
 | `exceptions/` | 만료일이 있는 예외 목록 | 08-05 |
 | `policy/` | PR 차단 기준(`security-gate.json`) | 08-04 |
@@ -116,6 +116,7 @@ V25(11-09 AI 기능의 출력 처리)는 V01~V24 점수판 밖입니다. `make f
 | 3-7 | Dependabot과 Renovate로 업데이트 자동화 | - | `.github/dependabot.yml`, `renovate.json` | 04-07 |
 | 3-8 | 라이선스 검사 | `scan-trivy-license` | | 04-08 |
 | 3-9 | 패키지 무결성: 잠금 파일과 해시, 설치 스크립트 허용 목록 | `doctor` | `shop-api/package.json`(`allowScripts`) | 04-09 |
+| 3-10 | 컨테이너 이미지 스캔과 푸시 차단 | `build-image`, `scan-trivy-image`, `local-registry`, `push-if-clean` | `ci/image.yml`, `exceptions/trivy-image.yaml`, `shop-api/Dockerfile` | 05-02 |
 | 4-1 | DAST의 원리와 지켜야 할 안전 규칙 | `dast-guard` | `templates/scan-permission.md` | 06-01, 06-02 |
 | 4-2 | ZAP 기본 스캔을 Docker로 | `up`, `scan-zap-baseline` | | 06-03 |
 | 4-3 | ZAP 경고 읽기 | `scan-zap-baseline`, `redact` | | 06-04 |
@@ -125,8 +126,10 @@ V25(11-09 AI 기능의 출력 처리)는 V01~V24 점수판 밖입니다. `make f
 | 4-7 | ZAP Automation Framework 계획 파일 | `scan-zap-af PLAN=zap/baseline.yaml` | `zap/` | 06-08 |
 | 4-8 | OpenAPI로 API 스캔 | `scan-zap-api` | `zap/api.yaml`, `shop-api/openapi.yaml` | 06-09 |
 | 4-9 | DAST 도구 지형과 사각지대 | `matrix` | `docs/detection-matrix.md` | 06-10, 06-11 |
+| 4-10 | Nuclei로 알려진 취약점 템플릿 검사 | `nuclei-templates`, `scan-nuclei`, `fix-all` | `rules/nuclei/`, `tools.lock`(nuclei, nuclei-templates), `ci/dast.yml`(nuclei 잡), `scripts/nuclei_count.py` | - |
 | 5-1 | 세 검사를 한 워크플로로 묶고 PR을 막기 | `check`, `gate`, `fix-all` | `ci/security.yml`, `ci/dast.yml`, `policy/security-gate.json`, `docs/exit-codes.md` | 08-02, 08-04 |
 
+- 3-10(심화)의 이미지 게이트는 `cp ci/image.yml .github/workflows/`로 따로 옮깁니다. 고치기 전 main에서는 검사 잡이 레드이고 푸시 잡은 건너뛰는 것이 정상입니다.
 - 5-1에서는 `cp ci/security.yml ci/dast.yml .github/workflows/`로 워크플로를 옮긴 뒤, 포크의 Actions 탭에서 워크플로 사용을 켜고 **내 포크의 main**으로 PR을 엽니다.
 - **Dependabot PR을 병합하지 않습니다.** 이 저장소의 의존성은 실습을 위해 일부러 취약한 판에 고정되어 있습니다. 의존성을 올리는 PR을 병합하면 SCA 실습(V08, V09)의 결과가 사라집니다. 3-7 수업처럼 포크에서 Dependabot을 켠 경우에도, 확인만 하고 닫습니다.
 - 원본 저장소(이 저장소)에 실습 PR을 보내지 않습니다. 실습 PR은 모두 내 포크 안에서 엽니다.

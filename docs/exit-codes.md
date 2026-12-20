@@ -18,6 +18,7 @@
 | DAST | ZAP 패키지 스캔(`zap-baseline.py` 등) | 0 성공, 1 FAIL 있음, 2 WARN만 있음, 3 그 밖의 실패. 경고만 있어도 2 | 규칙 파일로 FAIL을 정하고 `-I` 사용 여부 결정 | DA 1-3 Z32 | FAIL 있음 1(baseline·api·full), WARN만 2(시작 주소 / 일 때, 규칙 파일 없는 auth 스캔, 고친 뒤 모두) | 2026-12-15 |
 | DAST | ZAP Automation Framework | 0·1·2 체계(3 없음). `failOnWarning: false`여도 경고면 2 | `exitStatus` 작업으로 기준을 정함 | DA 1-3 Z33·Z34 | 경고만 있어도 2(baseline.yaml, exitStatus warnLevel Low) | 2026-12-15 |
 | DAST | zaproxy/action-baseline | 기본 `fail_action: false`(경고가 있어도 성공), `allow_issue_writing: true`(이슈를 씀) | 둘 다 명시적으로 설정 | DA 1-8 Z76 | 안 돌림 |  |
+| DAST | Nuclei v3.11.1 | 결과가 있어도 종료 코드 0. 고르는 템플릿이 하나도 없으면 `[FTL]`과 함께 1 | 결과 수(`out/nuclei/count-*.txt`)로 판정하고, 0이 아닌 종료 코드는 실행 오류로 따로 멈춤(강의 4-10, `ci/dast.yml` nuclei 잡) | - | 팀 템플릿 1건 찾고 0, 공개 템플릿 0건이고 0. 심각도 조건에 맞는 템플릿이 없을 때 1 | 2026-12-20 |
 | API | Schemathesis | 2는 실행 실패(스키마 못 읽음, 시험한 operation 0개 포함). 1이 검사 실패 | 2를 「버그 발견」으로 읽지 않음 | DA 2절 S12 | 검사 실패 1. 앱이 꺼져 연결 오류만 9건이어도 1(2가 아님) | 2026-12-15 |
 | SAST | `semgrep ci` | `--config`를 받지 않는다(CE는 `semgrep scan --config … --error`) | CE는 `scan` 사용 | SS 0절 D | 안 돌림(랩은 `semgrep scan`만) |  |
 | SAST | `semgrep scan` | 결과가 있을 때 기본 종료 코드 서술이 문서 안에서 엇갈림 | `--error` 명시, 기본값은 실측 | SS 1절 | `--error` 있으면 결과 있을 때 1, `--error` 없으면 결과 7건이어도 0 | 2026-12-15 |

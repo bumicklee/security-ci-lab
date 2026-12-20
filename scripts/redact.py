@@ -5,7 +5,8 @@ ZAP·Schemathesis 보고서에는 보낸 요청과 응답 조각이 들어 있�
 글과 PR 댓글에는 경보 이름·위치·위험도만 남기고, 아래 값은 (가림)으로 바꿉니다(기획안 7절 2항 표기).
 - JSON·ndjson: 키 이름이 attack, evidence, curl, body, payload, request,
   requestHeader, requestBody, otherinfo인 값
-- 키 이름이 uri, url, nodeName인 값의 질의 문자열(? 뒤), 조각(# 뒤), 빈칸 뒤 매개변수 묶음. 능동 스캔은 시험 입력을 주소에 싣기 때문입니다(P3 실측)
+- Nuclei 결과(4-10): extracted-results, meta(템플릿이 만든 시험 값) 값. curl-command는 "curl "을 담아 통째로 가립니다
+- 키 이름이 uri, url, nodeName, matched-at인 값의 질의 문자열(? 뒤), 조각(# 뒤), 빈칸 뒤 매개변수 묶음. 능동 스캔은 시험 입력을 주소에 싣기 때문입니다(P3 실측)
 - XML: <attack>, <evidence>, <requestheader>, <requestbody>, <otherinfo> 요소의 글,
   그리고 "curl "을 담은 모든 글
 - HTML: 표에서 왼쪽 칸 이름이 Attack, Evidence, Other Info, Request, Response 같은 줄의 오른쪽 칸 글,
@@ -27,10 +28,11 @@ MASK = "(가림)"
 KEYS = {
     "attack", "evidence", "curl", "body", "payload", "request",
     "requestheader", "requestbody", "otherinfo",
+    "extractedresults", "meta",  # Nuclei 결과 JSONL: 응답에서 뽑은 값, 템플릿이 만든 시험 값(4-10)
 }
 
 
-URL_KEYS = {"uri", "url", "nodename"}
+URL_KEYS = {"uri", "url", "nodename", "matchedat"}  # matched-at은 Nuclei가 결과를 찾은 주소(4-10)
 
 
 def mask_url(v):

@@ -5,7 +5,7 @@
 #
 # 형식: 칸은 「|」로 나눕니다. 빈 칸은 「-」로 씁니다.
 #   key: Makefile이 부르는 이름
-#   kind: image(컨테이너 이미지) | cli(로컬 설치) | action(GitHub 액션 참조용)
+#   kind: image(컨테이너 이미지) | cli(로컬 설치) | action(GitHub 액션 참조용) | templates(내려받는 규칙 묶음, 4-10)
 #   image: 이미지 이름(레지스트리 포함). cli·action은 설치 이름이나 액션 경로
 #   tag: 판 태그. 태그는 읽기용이고, 실제로는 다이제스트로 받습니다
 #   digest: sha256:… 다이제스트(이미지만)
@@ -66,3 +66,6 @@ anchore/scan-action | action | anchore/scan-action | v7.4.3 | - | Apache-2.0 | 2
 renovate-action | action | renovatebot/github-action | v48.0.3 | - | 확인 필요 | 2026-12-15 | - | cd01a7e29b5091242878d716318b19d554f7ee30. 04-07 자체 실행 비교용(앱 설치 방식이면 필요 없음)
 setup-uv | action | astral-sh/setup-uv | v10.4.2 | - | MIT | 2026-12-15 | DA 2절 | 36300bab3f61b84e19f32b6bd26b7897f3c7e951. 07-02 Schemathesis CI 조각용
 scorecard-action | action | ossf/scorecard-action | v2.6.0 | - | Apache-2.0 | 2026-12-15 | SC D 6절 | 23f22cd43608bae7a1f1fa2603d7314dee9538a5(주석 태그를 커밋까지 풀어 씀). .github/workflows/scorecard.yml
+# 4-10 Nuclei(2026-12-20). 이미지는 다이제스트로, 템플릿 묶음은 릴리스 태그와 그 태그가 가리키는 커밋(note 칸 앞 40자)으로 고정합니다.
+nuclei | image | projectdiscovery/nuclei | v3.11.1 | sha256:582d5546902e67052097cb2d07296c642d50a1afc5e44623cb038845df9a32eb | MIT | 2026-12-20 | - | 4-10. 매니페스트 목록 다이제스트(Docker Hub). 이미지 안 nuclei -version으로 v3.11.1 확인. 실행 때 -duc로 엔진·템플릿 갱신 확인을 끕니다
+nuclei-templates | templates | projectdiscovery/nuclei-templates | v10.5.4 | - | MIT | 2026-12-20 | - | e7a2f7f0267cc447568b0463bf398a85685e6793. 태그가 가리키는 커밋(git ls-remote). make nuclei-templates가 받은 커밋이 이 값인지 확인합니다(4-10)
