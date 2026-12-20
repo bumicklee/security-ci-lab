@@ -30,13 +30,15 @@ function createApp(options = {}) {
 
 
   // ----- V13 구역: 보안 헤더 -----
-  // V13: CSP, X-Content-Type-Options 같은 보안 헤더를 하나도 보내지 않습니다.
-  // X-Powered-By 헤더도 그대로 둡니다(fixes/V13.patch에서 고침).
+  // V13 고침: 보안 헤더를 모든 응답에 붙이고, 프레임워크 이름을 알리는 헤더를 끕니다.
+  app.disable('x-powered-by');
+  app.use(require('./lib/security-headers')(config));
 
 
   // ----- V16 구역: CORS -----
   // V16: 요청한 출처를 그대로 반사하면서 자격 증명까지 허용합니다(fixes/V16.patch에서 고침).
-  app.use(cors({ origin: true, credentials: true }));
+  // V16 고침: 허용 목록에 있는 출처에만 자격 증명이 실린 요청을 허용합니다.
+  app.use(cors({ origin: config.allowedOrigins, credentials: true }));
 
 
   app.use(express.json());
@@ -44,7 +46,8 @@ function createApp(options = {}) {
 
 
   // ----- V24 구역: 입력 검사 -----
-  // V24: 요청 형식을 검사하지 않습니다. 잘못된 입력이 라우터 안에서 500이 됩니다(fixes/V24.patch에서 고침).
+  // V24 고침: openapi.yaml에 적은 형식인지 라우터보다 먼저 확인하고, 아니면 400을 줍니다.
+  app.use(require('./lib/validate').validateRequests);
 
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
@@ -60,18 +63,25 @@ function createApp(options = {}) {
 
 
   // ----- V18 구역: 디버그 경로 -----
-  // V18: 디버그용 설정 조회 경로를 운영 환경에서도 등록합니다(fixes/V18.patch에서 고침).
-  app.use('/api/debug', debugRouter(deps));
+  // V18 고침: 디버그 경로는 개발 환경에서만 등록합니다. 운영 빌드에는 없습니다.
+  if (config.env === 'development') {
+    app.use('/api/debug', debugRouter(deps));
+  }
 
 
   app.use((req, res) => res.status(404).json({ error: 'not found' }));
 
 
   // ----- V15 구역: 오류 처리 -----
-  // V15: 오류 메시지와 스택 트레이스를 응답 본문에 그대로 담습니다(fixes/V15.patch에서 고침).
+  // V15 고침: 자세한 오류는 서버 로그에만 남깁니다. 응답에는 스택 트레이스를 넣지 않습니다.
+  // 4xx 가운데 밖에 보여도 되는 문구(expose)만 그대로 주고, 나머지는 정해진 문구로 바꿉니다.
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
-    res.status(err.status || err.statusCode || 500).json({ error: err.message, stack: err.stack });
+    const status = err.status || err.statusCode || 500;
+    if (status >= 500) console.error(err);
+    let message = 'internal error';
+    if (status < 500) message = err.expose ? err.message : 'bad request';
+    res.status(status).json({ error: message });
   });
 
   return app;

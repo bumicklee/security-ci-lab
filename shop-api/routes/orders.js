@@ -20,9 +20,11 @@ module.exports = function ordersRouter({ db, config }) {
   router.get('/:id', requireAuth(config), (req, res) => {
     const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(req.params.id);
 
-    // V12: 로그인만 확인하고 주문의 주인인지 확인하지 않습니다(fixes/V12.patch에서 고침).
-    // 없는 주문 번호면 toOrderView가 실패해 500이 납니다(V24). V12 패치가 함께 404로 바꿉니다.
-
+    // V12 고침: 주문의 주인이거나 관리자일 때만 보여 줍니다.
+    // 없는 주문과 남의 주문을 똑같이 404로 답해 주문 번호가 있는지 드러내지 않습니다.
+    if (!order || (order.user_id !== req.user.id && req.user.role !== 'admin')) {
+      return res.status(404).json({ error: 'not found' });
+    }
     res.json(toOrderView(order));
   });
 

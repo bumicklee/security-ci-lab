@@ -8,15 +8,19 @@ const jwt = require('jsonwebtoken');
 // 비밀번호 해시
 // ---------------------------------------------------------------------------
 
-// V10: 비밀번호를 솔트 없는 MD5로 저장합니다(fixes/V10.patch에서 고침).
+// V10 고침: 사용자마다 다른 솔트를 붙인 scrypt로 저장합니다. 형식은 scrypt$솔트$해시입니다.
 function hashPassword(password) {
-  return crypto.createHash('md5').update(String(password)).digest('hex');
+  const salt = crypto.randomBytes(16);
+  const hash = crypto.scryptSync(String(password), salt, 64);
+  return `scrypt$${salt.toString('hex')}$${hash.toString('hex')}`;
 }
 
 function verifyPassword(password, stored) {
-  const actual = Buffer.from(hashPassword(password));
-  const expected = Buffer.from(String(stored));
-  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+  const [scheme, saltHex, hashHex] = String(stored).split('$');
+  if (scheme !== 'scrypt' || !saltHex || !hashHex) return false;
+  const expected = Buffer.from(hashHex, 'hex');
+  const actual = crypto.scryptSync(String(password), Buffer.from(saltHex, 'hex'), expected.length);
+  return crypto.timingSafeEqual(actual, expected);
 }
 
 // ---------------------------------------------------------------------------
@@ -35,8 +39,8 @@ function signToken(user, config) {
 // ---------------------------------------------------------------------------
 
 function verifyToken(token, config) {
-  // V11: 허용할 서명 방식(algorithms)을 고정하지 않았습니다(fixes/V11.patch에서 고침).
-  return jwt.verify(token, config.jwtSecret);
+  // V11 고침: 발급할 때 쓴 HS256만 받습니다.
+  return jwt.verify(token, config.jwtSecret, { algorithms: ['HS256'] });
 }
 
 // ---------------------------------------------------------------------------

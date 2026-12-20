@@ -1,0 +1,152 @@
+# dast.yml: 8부 완성 DAST 워크플로입니다(08-03).
+# 쓰는 법: .github/workflows/dast.yml로 복사합니다. 공개 실습 저장소 포크에서 돌립니다.
+# - PR: 앱을 러너에서 띄우고 기본 스캔(수동 규칙만)을 합니다. make를 써서 로컬과 같게 돌립니다.
+# - 야간·수동: 앱 이미지를 GHCR에 올린 뒤 서비스 컨테이너로 띄우고 AF 전체 스캔을 합니다.
+# 대상은 러너 안의 127.0.0.1뿐입니다. 외부 주소를 스캔하지 않습니다.
+# 보고서는 가린 사본(*.redacted.*)만 아티팩트로 올립니다. 원본 HTML·JSON에는 도구가 보낸 시험 입력이 들어 있습니다(7절 2항).
+# Linux 러너에서는 host-gateway로 127.0.0.1에만 연 앱에 닿지 않으므로 ZAP 컨테이너를 host 네트워크로 띄웁니다(ZAP_NETWORK=host).
+# 이 값은 macOS Docker Desktop에서만 실측했습니다. 첫 실행에서 판정 스텝의 종료 코드가 3(실행 오류)이 아닌지 봅니다.
+name: dast
+
+on:
+  pull_request:
+  schedule:
+    - cron: "0 18 * * *" # 매일 18:00 UTC(한국 03:00)
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  baseline:
+    name: PR 기본 스캔
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 앱 띄우기와 헬스 체크 대기
+        # make up-isolated: 앱은 바깥 통신이 없는 내부 네트워크, 127.0.0.1:8080은 중계 컨테이너만 엽니다(최대 60초 대기).
+        run: make up-isolated
+      - name: ZAP 기본 스캔(규칙 파일 rules/zap/baseline.tsv)
+        run: make scan-zap-baseline ZAP_NETWORK=host
+      - name: 보고서 보관(가린 사본만)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-baseline
+          path: |
+            out/zap/baseline/*.redacted.*
+            out/zap/baseline/exit-code.txt
+      - name: 판정(0 통과, 1 FAIL 있음, 2 WARN만, 3 실행 오류)
+        # 팀 기준: FAIL(1)과 실행 오류(3)에서 멈추고, WARN만 있는 2는 통과로 둡니다(06-05).
+        run: |
+          code="$(cat out/zap/baseline/exit-code.txt)"
+          echo "ZAP 종료 코드: $code"
+          case "$code" in 0|2) ;; *) exit 1 ;; esac
+      - name: 앱 끄기
+        if: always()
+        run: sudo rm -rf out/zap; make clean  # ZAP 컨테이너가 남긴 캐시는 러너 사용자가 못 지웁니다
+
+  build-image:
+    name: 야간 스캔용 이미지 올리기
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.push.outputs.image }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 빌드하고 GHCR에 올리기
+        id: push
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACTOR: ${{ github.actor }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          image="ghcr.io/${REPO,,}/shop-api:nightly-${SHA}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+          docker build -t "$image" shop-api
+          docker push "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  full-scan:
+    name: 야간 AF 전체 스캔(서비스 컨테이너)
+    needs: build-image
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: read
+    services:
+      # 서비스 컨테이너는 스텝보다 먼저 뜹니다. 그래서 앞 잡에서 올린 이미지를 씁니다.
+      # 이미지는 앞 잡이 커밋 SHA 태그로 올린 것이라 다이제스트를 미리 적을 수 없습니다(판단표 기록, zizmor 예외).
+      shop-api:
+        image: ${{ needs.build-image.outputs.image }} # zizmor: ignore[unpinned-images]
+        credentials:
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+        # 「호스트 IP:호스트 포트:컨테이너 포트」 모양으로 러너의 127.0.0.1에만 엽니다(docker -p 형식).
+        # TODO(실측): GitHub 서비스 컨테이너가 이 형식을 그대로 docker에 넘기는지 첫 실행 로그의 docker create 줄로 확인합니다.
+        ports:
+          - 127.0.0.1:8080:8080
+        env:
+          NODE_ENV: production
+          HOST: 0.0.0.0
+          JWT_SECRET: FAKE-ci-only-jwt-key
+        options: >-
+          --health-cmd "node -e \"fetch('http://127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""
+          --health-interval 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: AF 전체 스캔(공식 액션)
+        uses: zaproxy/action-af@d186d5d9536d0f1380e5eaa58168432fefc8ed6d # v0.3.0
+        with:
+          plan: zap/full-staging.yaml
+          # 액션 기본값(stable 태그) 대신 다이제스트로 고정합니다(stable = 2.17.1, 2026-12-15).
+          docker_name: ghcr.io/zaproxy/zaproxy@sha256:d0fa70b1d435b883ed66ab97f8b50a5406dc75e9fbaeef80a8884293c8f9437c
+          # 액션이 ZAP 컨테이너를 러너의 host 네트워크로 띄운다고 보고 127.0.0.1:8080을 줍니다(공식 ZAP 액션들의 방식).
+          # TODO(실측): 첫 실행에서 보고서의 URL 목록이 127.0.0.1:8080인지 봅니다.
+          docker_env_vars: TARGET
+          # 액션은 작업 공간을 /zap/wrk로 붙입니다. 계획의 reportDir(/zap/wrk/out)은 작업 공간의 out/이 됩니다.
+        env:
+          TARGET: http://127.0.0.1:8080
+      - name: 보고서 가리기
+        if: always()
+        run: python3 scripts/redact.py $(ls out/full-report.* 2>/dev/null | grep -v '\.redacted\.')
+      - name: 판정(High 이상이면 1, Medium은 2, 실행 오류는 3)
+        # full-staging.yaml의 exitStatus: errorLevel High, warnLevel Medium. 팀 기준: 1과 3에서 멈춥니다.
+        # 액션이 종료 코드를 따로 남기지 않으므로 가린 JSON 보고서의 위험도로 다시 판정합니다.
+        if: always()
+        run: |
+          test -s out/full-report.redacted.json || { echo "::error::보고서가 없습니다. 스캔이 돌지 않았습니다(실행 오류)"; exit 1; }
+          high=$(python3 -c "import json;d=json.load(open('out/full-report.redacted.json'));print(sum(1 for s in d.get('site',[]) for a in s.get('alerts',[]) if str(a.get('riskcode'))=='3'))")
+          echo "High 경고 수: $high"
+          test "$high" = "0"
+      - name: 보고서 보관(가린 사본만)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: zap-full
+          path: out/*.redacted.*
+
+  # 참고: 공식 기본 스캔 액션을 쓴다면 아래 두 값을 꼭 직접 정합니다(DA Z76).
+  # 기본값은 fail_action: false(경고가 있어도 성공), allow_issue_writing: true(이슈를 씀)입니다.
+  #   - uses: zaproxy/action-baseline@<SHA> # v0.15.0
+  #     with:
+  #       target: http://127.0.0.1:8080
+  #       rules_file_name: rules/zap/baseline.tsv
+  #       fail_action: true
+  #       allow_issue_writing: false
+  #       docker_name: ghcr.io/zaproxy/zaproxy@sha256:<다이제스트>

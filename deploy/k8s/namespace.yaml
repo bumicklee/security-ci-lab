@@ -1,7 +1,11 @@
 # namespace.yaml: shop-api를 올릴 네임스페이스입니다(05-04).
 # 검사 전용 매니페스트입니다. 실제 클러스터에 적용하지 않아도 랩을 할 수 있습니다.
-# V22: Pod Security Admission 라벨이 없어 어떤 Pod 설정도 막지 않습니다(fixes/V22.patch에서 고침).
+# V22 고침: Pod Security Admission 라벨로 Restricted 기준을 강제합니다(fixes/V22.patch).
+# enforce는 어기는 Pod를 거부하고, warn은 사용자에게 경고합니다(SC C 6절).
 apiVersion: v1
 kind: Namespace
 metadata:
   name: shop
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
