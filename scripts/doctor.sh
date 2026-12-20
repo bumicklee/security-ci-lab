@@ -45,7 +45,7 @@ fi
 echo "== 도구 고정(tools.lock) =="
 todo=$(grep -c 'sha256:TODO' tools.lock || true)
 if [ "$todo" -gt 0 ]; then warn "다이제스트가 TODO인 이미지 ${todo}개. P2에서 채우기 전에는 scan-* 대상이 멈춥니다."; else ok "모든 이미지가 다이제스트로 고정됨"; fi
-if grep -Eq '0\.69\.(4|5|6)' tools.lock; then bad "tools.lock에 침해된 Trivy 판이 있습니다(05-07)."; else ok "침해된 Trivy 판 없음"; fi
+if grep -v '^[[:space:]]*#' tools.lock | grep -Eq '0\.69\.(4|5|6)'; then bad "tools.lock에 침해된 Trivy 판이 있습니다(05-07)."; else ok "침해된 Trivy 판 없음"; fi
 # 받아 둔 이미지가 tools.lock의 다이제스트와 같은지 봅니다. 다이제스트로 받은 이미지만 「같음」으로 셉니다.
 if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then
   same=0; missing=0

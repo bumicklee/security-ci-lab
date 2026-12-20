@@ -3,7 +3,7 @@
   "@id": "https://example.com/security-ci-lab/vex/shop-api-2026-12-15",
   "author": "security-ci-lab contributors",
   "timestamp": "2026-12-15T00:00:00Z",
-  "version": 1,
+  "version": 2,
   "statements": [
     {
       "vulnerability": {
@@ -14,12 +14,7 @@
       },
       "products": [
         {
-          "@id": "pkg:npm/shop-api@1.0.0",
-          "subcomponents": [
-            {
-              "@id": "pkg:npm/lodash@4.17.20"
-            }
-          ]
+          "@id": "pkg:npm/lodash@4.17.20"
         }
       ],
       "status": "not_affected",
@@ -35,12 +30,7 @@
       },
       "products": [
         {
-          "@id": "pkg:npm/shop-api@1.0.0",
-          "subcomponents": [
-            {
-              "@id": "pkg:npm/lodash@4.17.20"
-            }
-          ]
+          "@id": "pkg:npm/lodash@4.17.20"
         }
       ],
       "status": "not_affected",
@@ -56,12 +46,7 @@
       },
       "products": [
         {
-          "@id": "pkg:npm/shop-api@1.0.0",
-          "subcomponents": [
-            {
-              "@id": "pkg:npm/lodash@4.17.20"
-            }
-          ]
+          "@id": "pkg:npm/lodash@4.17.20"
         }
       ],
       "status": "not_affected",
@@ -77,12 +62,7 @@
       },
       "products": [
         {
-          "@id": "pkg:npm/shop-api@1.0.0",
-          "subcomponents": [
-            {
-              "@id": "pkg:npm/lodash@4.17.20"
-            }
-          ]
+          "@id": "pkg:npm/lodash@4.17.20"
         }
       ],
       "status": "not_affected",
@@ -98,12 +78,7 @@
       },
       "products": [
         {
-          "@id": "pkg:npm/shop-api@1.0.0",
-          "subcomponents": [
-            {
-              "@id": "pkg:npm/semver@7.5.1"
-            }
-          ]
+          "@id": "pkg:npm/semver@7.5.1"
         }
       ],
       "status": "affected",

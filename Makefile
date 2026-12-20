@@ -537,7 +537,7 @@ scan-zap-auth: dast-guard ## 인증 헤더를 붙여 기본 스캔합니다. TOK
 	@mkdir -p $(OUT)/zap/auth && chmod a+rwx $(OUT)/zap/auth
 	@cp zap/exclude_hook.py $(OUT)/zap/auth/exclude_hook.py
 	# ZAP_AUTH_HEADER_SITE로 인증 헤더를 대상 호스트에만 붙입니다. 다른 호스트로 토큰이 나가지 않게 합니다(06-07).
-	$(REC) $(OUT)/zap/auth -- docker run --rm $(ZAP_NET_ARGS) -e ZAP_AUTH_HEADER_VALUE="Bearer $(TOKEN)" \
+	@echo "[실행] 인증 헤더(Bearer ***)를 붙여 ZAP 기본 스캔. 토큰은 화면에 찍지 않습니다"; $(REC) $(OUT)/zap/auth -- docker run --rm $(ZAP_NET_ARGS) -e ZAP_AUTH_HEADER_VALUE="Bearer $(TOKEN)" \
 		-e ZAP_AUTH_HEADER_SITE="$(ZAP_AUTH_SITE)" \
 		-v "$(CURDIR)/$(OUT)/zap/auth:/zap/wrk:rw" $(call img,zap) zap-baseline.py -t $(ZAP_TARGET)$(ZAP_START) $(ZAP_HOOK) \
 		-r report.html -x report.xml -J report.json $(ZAP_ARGS)
