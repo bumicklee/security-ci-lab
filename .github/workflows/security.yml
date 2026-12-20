@@ -1,0 +1,290 @@
+# security.yml: 8부 완성 PR 보안 검사 워크플로입니다(08-02, 08-04, 08-05, 09-04).
+# 쓰는 법: .github/workflows/security.yml로 복사합니다. 공개 실습 저장소 포크에서 돌립니다.
+# 원칙
+#   - 워크플로 전체 권한은 {}(없음)이고, 잡마다 필요한 권한만 줍니다(08-08).
+#   - 액션은 커밋 SHA로 고정합니다(tools.lock의 action 줄, 2026-12-15).
+#   - 도구는 make로 돌려 로컬(make check)과 같은 이미지·설정을 씁니다(08-07).
+#   - 스캔 잡에는 시크릿을 주지 않습니다(7절 8항).
+#   - 도구마다 「찾았을 때 실제로 멈추나」를 판정 스텝에서 명시합니다(08-04 종료 코드 함정 표).
+#   - make check가 같은 검사를 같은 순서로 돌립니다. 잡을 더하면 Makefile의 check도 함께 고칩니다(08-07).
+#   - PR에서는 이 PR이 들여온 것만 봅니다: Semgrep은 --baseline-commit, Gitleaks git 모드는 기준..HEAD 범위.
+#     main push도 push 범위(before..after)만 봅니다. 범위 없이 전체 기록을 보면 V06을 고친 뒤에도
+#     옛 커밋의 FAKE 키 때문에 늘 레드입니다(03-02). 전체 기록 검사는 make scan-gitleaks로 따로 합니다.
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: SAST(Semgrep CE)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # 차이 검사(--baseline-commit)는 기준 커밋이 있어야 합니다. 얕은 복제면 멈춥니다(02-09).
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Semgrep 스캔
+        env:
+          # 신뢰할 수 없는 값은 식으로 바로 넣지 않고 환경 변수로 넘깁니다(05-05).
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: make scan-semgrep BASELINE="$BASE_SHA"
+      - name: SARIF 올리기
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: out/semgrep/semgrep.sarif
+          category: semgrep
+      - name: 판정(--error 결과 있으면 1)
+        run: test "$(cat out/semgrep/exit-code.txt)" = "0"
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-semgrep
+          path: out/semgrep/semgrep.sarif
+
+  gitleaks:
+    name: 시크릿(Gitleaks)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Gitleaks 스캔(사내 규칙 포함, 이 PR·push의 커밋 범위)
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          range=""
+          if [ -n "$BASE_SHA" ]; then range="$BASE_SHA..HEAD"
+          elif [ -n "$BEFORE" ] && [ "$BEFORE" != "0000000000000000000000000000000000000000" ]; then range="$BEFORE..$AFTER"; fi
+          echo "git 모드 범위: ${range:-전체 기록}"
+          make scan-gitleaks GITLEAKS_CUSTOM=1 GITLEAKS_LOG_OPTS="$range"
+      - name: SARIF 올리기(현재 파일)
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: out/gitleaks/gitleaks.sarif
+          category: gitleaks
+      - name: SARIF 올리기(커밋 기록)
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: out/gitleaks/gitleaks-git.sarif
+          category: gitleaks-git
+      - name: 판정(보고서가 있어야 하고, 예외에 없는 결과가 있으면 실패)
+        # Gitleaks 종료 코드 1은 「유출 또는 오류」라 구별이 안 됩니다. 그래서 보고서가 만들어졌는지 먼저 보고,
+        # 결과는 gate.py가 exceptions/exceptions.json(EX-002~005: 규칙 시험 파일, 캡스톤 패치, 수정 패치, V07 스크립트)과 함께 판정합니다.
+        run: |
+          for f in out/gitleaks/gitleaks.sarif out/gitleaks/gitleaks-git.sarif; do
+            test -s "$f" || { echo "::error::$f 없음. 결과가 아니라 실행 오류입니다"; exit 1; }
+          done
+          python3 scripts/sarif_merge.py -o out/gitleaks/merged.sarif out/gitleaks/gitleaks.sarif out/gitleaks/gitleaks-git.sarif
+          python3 scripts/gate.py --sarif out/gitleaks/merged.sarif --policy policy/security-gate.json \
+            --exceptions exceptions/exceptions.json --out-dir out/gitleaks
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-gitleaks
+          path: |
+            out/gitleaks/gitleaks.sarif
+            out/gitleaks/gitleaks-git.sarif
+
+  sca:
+    name: SCA(OSV-Scanner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: OSV-Scanner 스캔(예외 파일 exceptions/osv-scanner.toml)
+        run: make scan-osv
+      - name: SARIF 올리기
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: out/osv/osv.sarif
+          category: osv-scanner
+      - name: 판정(1 취약점, 128 패키지 못 찾음은 실행 오류)
+        run: |
+          code="$(cat out/osv/exit-code.txt)"
+          case "$code" in
+            0) echo "취약점 없음" ;;
+            128) echo "::error::패키지를 못 찾았습니다(128). 취약점이 아니라 실행 문제입니다"; exit 1 ;;
+            *) echo "::error::OSV-Scanner 종료 코드 $code"; exit 1 ;;
+          esac
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-osv
+          path: out/osv/osv.sarif
+
+  workflows:
+    name: 워크플로 검사(zizmor)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: zizmor 두 번(차단용 plain, 업로드용 SARIF)
+        # SARIF 모드는 결과가 있어도 0으로 끝납니다. 그래서 차단은 plain 실행의 종료 코드로 합니다(SC D 5).
+        run: make scan-zizmor
+      - name: SARIF 올리기
+        if: always()
+        uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          sarif_file: out/zizmor/zizmor.sarif
+          category: zizmor
+      - name: 판정(11 이상은 발견, 1~3은 실행 오류)
+        run: test "$(cat out/zizmor/exit-code.txt)" = "0"
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-zizmor
+          path: out/zizmor/zizmor.sarif
+
+  image-config:
+    name: 이미지·설정 검사(Hadolint, Trivy config, check-pins)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Hadolint(.hadolint.yaml의 failure-threshold 이상이면 1)
+        run: make scan-hadolint STRICT=1
+      - name: Trivy config(Dockerfile, 결과가 있으면 1)
+        # trivy config는 결과가 있어도 0으로 끝납니다. --exit-code 1을 줘야 멈춥니다(05-01).
+        # 대상은 shop-api(Dockerfile)뿐입니다. Terraform·Kubernetes는 ci/iac.yml이 그 파일이 바뀔 때만 봅니다.
+        run: make scan-trivy-config STRICT=1 TRIVY_CONFIG_TARGETS=shop-api TRIVY_ARGS="--exit-code 1"
+      - name: 태그만 쓴 이미지·액션 찾기
+        # rec.sh를 거치지 않아 종료 코드 1이 그대로 이 스텝을 멈춥니다(05-07).
+        run: make check-pins
+      - name: 결과 보관
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: sarif-hadolint
+          path: out/hadolint/hadolint.sarif
+
+  rules:
+    name: 우리 Semgrep 규칙 테스트
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: ruleid·ok 주석 시험(02-03, 02-04)
+        run: make test-rules
+
+  exceptions:
+    name: 예외 만료 검사
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: 만료가 지난 예외가 있으면 실패(08-05)
+        run: make check-exceptions
+
+  security-tests:
+    name: 보안 테스트(7부)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: 의존성 설치(lockfile 그대로, npm 12)
+        # Node 24 이미지의 내장 npm은 11이라 package.json의 allowScripts를 따르지 않습니다.
+        # lockfile을 만든 npm 12.2.3으로 설치합니다(04-09, tools.lock node 줄).
+        working-directory: shop-api
+        run: npx -y npm@12.2.3 ci
+      - name: 보안 테스트
+        run: make test-security STRICT=1
+
+  summary:
+    name: PR 요약 댓글(09-04)
+    if: always() && github.event_name == 'pull_request'
+    needs: [semgrep, gitleaks, sca, workflows, image-config]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # 댓글 쓰기 권한은 이 잡에만 줍니다. 포크 PR이면 읽기 권한으로 내려가 댓글을 못 씁니다.
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: sarif-*
+          path: out/artifacts
+      - name: SARIF 합치기와 판정 표
+        run: |
+          make sarif-merge
+          make pr-summary
+          cat out/pr-summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: 정책 판정(make gate, make check와 같은 기준)
+        # 잡별 판정(종료 코드)과 별도로, 합친 SARIF를 policy/security-gate.json과 예외 목록으로 한 번 더 봅니다(08-04).
+        # 결과가 다르면 둘 중 하나의 기준이 어긋난 것입니다. 댓글은 이 판정과 상관없이 씁니다.
+        id: gate
+        continue-on-error: true
+        run: set -o pipefail; make gate | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: 댓글 쓰기
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR_NUMBER" --body-file out/pr-summary.md
+      - name: 정책 판정 결과
+        if: steps.gate.outcome == 'failure'
+        run: |
+          echo "::error::make gate가 차단했습니다. 위 요약의 「차단」 줄을 봅니다."
+          exit 1
