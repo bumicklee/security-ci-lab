@@ -35,7 +35,5 @@
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/jest-runner": "10.1.1"
   },
-  "allowScripts": {
-    "better-sqlite3@12.10.0": true
-  }
+  "allowScripts": {}
 }
