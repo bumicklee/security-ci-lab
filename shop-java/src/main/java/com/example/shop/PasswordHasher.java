@@ -2,22 +2,31 @@
 // FindSecBugs의 약한 해시 규칙이 찾는지 봅니다.
 package com.example.shop;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
+import java.security.GeneralSecurityException;
+import java.security.SecureRandom;
 import java.util.HexFormat;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 import org.springframework.stereotype.Component;
 
 @Component
 public class PasswordHasher {
 
-    // V10: 비밀번호를 솔트 없는 MD5로 해시합니다(fixes/V10.patch에서 고침).
+    private static final int ITERATIONS = 600_000;
+    private final SecureRandom random = new SecureRandom();
+
+    // V10 고침: 사용자마다 다른 솔트를 붙인 PBKDF2-HMAC-SHA256으로 해시합니다(JDK 내장).
     public String hash(String password) {
+        byte[] salt = new byte[16];
+        random.nextBytes(salt);
         try {
-            MessageDigest md = MessageDigest.getInstance("MD5");
-            return HexFormat.of().formatHex(md.digest(password.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException e) {
+            PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, ITERATIONS, 256);
+            byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+            HexFormat hex = HexFormat.of();
+            return "pbkdf2$" + ITERATIONS + "$" + hex.formatHex(salt) + "$" + hex.formatHex(hash);
+        } catch (GeneralSecurityException e) {
             throw new IllegalStateException(e);
         }
     }

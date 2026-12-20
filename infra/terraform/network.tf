@@ -1,6 +1,5 @@
 # network.tf: 앱 서버의 보안 그룹입니다(05-03).
-# V21 ②: SSH(22번)를 0.0.0.0/0, 즉 인터넷 전체에 엽니다(fixes/V21.patch에서 고침).
-# Checkov CKV_AWS_24가 잡을 것으로 예상합니다.
+# V21 ② 고침: SSH(22번)를 관리망 대역(var.admin_cidr)에만 엽니다(fixes/V21.patch).
 
 resource "aws_security_group" "app" {
   name        = "shop-api-app"
@@ -14,13 +13,12 @@ resource "aws_security_group" "app" {
     cidr_blocks = ["203.0.113.0/24"]
   }
 
-  # V21 ②: SSH를 모든 주소에 엽니다.
   ingress {
-    description = "ssh"
+    description = "ssh from admin network"
     from_port   = 22
     to_port     = 22
     protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
+    cidr_blocks = [var.admin_cidr]
   }
 
   egress {
